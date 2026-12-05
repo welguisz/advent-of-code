@@ -2,7 +2,6 @@ package com.dwelguisz.year2026;
 
 import com.dwelguisz.base.AoCDay;
 import com.dwelguisz.utilities.Coord2D;
-import com.dwelguisz.utilities.Coord3D;
 import com.google.common.collect.ImmutableSet;
 
 import java.time.Instant;
