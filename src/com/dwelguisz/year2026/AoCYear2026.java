@@ -5,7 +5,8 @@ import com.dwelguisz.base.AoCYear;
 
 public class AoCYear2026 extends AoCYear {
     AoCDay AOC_DAYS[] = { new DustyShed(), new FulminatingFarmland(), new FoggyForest(),
-        new PerilousPier(), new RhythmicFactory(), new ObscuredAirfield()
+        new PerilousPier(), new RhythmicFactory(), new ObscuredAirfield(),
+            new LavaFlow(), new WordPass()
     };
 
     public AoCYear2026(int year) { super(year); }
