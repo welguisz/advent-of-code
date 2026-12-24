@@ -127,8 +127,8 @@ public class NeverTellMeTheOdds extends AoCDay {
             }
         }
         Matrix firstMatrix = new Matrix(matrix);
-        firstMatrix.forwardElimination();
-        firstMatrix.backSub();
+        //firstMatrix.forwardElimination();
+        //firstMatrix.backSub();
         List<Double> values = new ArrayList<>();
         values.add(firstMatrix.getValueAtRowColumn(0,4));
         values.add(firstMatrix.getValueAtRowColumn(1,4));

@@ -83,12 +83,10 @@ public class LavaFlow extends AoCDay {
     }
 
     public void findItems(List<LavaLocation> values, String node) {
-        int count = 0;
-        while (!knownLocations.containsKey(node)) {
-            count++;
-            if (count % 100 == 0) {
-                System.out.println("Running through the locations at count " + count + ". Known locations.size(): " + knownLocations.size());
-            }
+        int locationCount = knownLocations.size();
+        int previousLocationCount = knownLocations.size() - 1;
+        while (!knownLocations.containsKey(node) && previousLocationCount < locationCount) {
+            previousLocationCount = locationCount;
             for (LavaLocation location : values) {
                 if (knownLocations.containsKey(location.name)) {
                     continue;
@@ -111,13 +109,39 @@ public class LavaFlow extends AoCDay {
                     }
                 }
             }
+            locationCount = knownLocations.size();
         }
-        System.out.println("Found " + node + " at " + knownLocations.get(node));
     }
 
     Coord2D solutionPart2(List<LavaLocation> values) {
-        return new Coord2D(0, 0);
+        List<Day07SolverHelper.LinearEquation> xEqs = new ArrayList<>();
+        List<Day07SolverHelper.LinearEquation> yEqs = new ArrayList<>();
+
+        for (LavaLocation item : values) {
+            if (item.location != null) {
+                xEqs.add(Day07SolverHelper.LinearEquation.anchor(item.name, item.location.x));
+                yEqs.add(Day07SolverHelper.LinearEquation.anchor(item.name, item.location.y));
+            } else if (item.from != null) {
+                String base = item.from.getRight();
+                Coord2D delta = item.from.getLeft();
+                xEqs.add(Day07SolverHelper.LinearEquation.offset(item.name, base, delta.x));
+                yEqs.add(Day07SolverHelper.LinearEquation.offset(item.name, base, delta.y));
+            } else if (item.between != null) {
+                xEqs.add(Day07SolverHelper.LinearEquation.midpoint(
+                        item.name,
+                        item.between.getLeft(),
+                        item.between.getRight()
+                ));
+                yEqs.add(Day07SolverHelper.LinearEquation.midpoint(
+                        item.name,
+                        item.between.getLeft(),
+                        item.between.getRight()
+                ));
+            }
+        }
+
+        var xVal = Day07SolverHelper.solveForVariable(xEqs, "X").exactBigInteger();
+        var yVal = Day07SolverHelper.solveForVariable(yEqs, "X").exactBigInteger();
+        return new Coord2D(xVal.intValueExact(), yVal.intValueExact());
     }
-
-
 }

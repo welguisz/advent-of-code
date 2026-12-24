@@ -127,12 +127,13 @@ public class StepCounter extends AoCDay {
                 {9.0, 3.0, 1.0, Double.valueOf(z)}
         };
         Matrix temp = new Matrix(matrix);
-        temp.forwardElimination();
-        temp.backSub();
-        return List.of(temp.getValueAtRowColumn(0,3).longValue(),
-                temp.getValueAtRowColumn(1,3).longValue(),
-            temp.getValueAtRowColumn(2,3).longValue()
-        );
+        //temp.forwardElimination();
+        //temp.backSub();
+        //return List.of(temp.getValueAtRowColumn(0,3).longValue(),
+        //        temp.getValueAtRowColumn(1,3).longValue(),
+        //    temp.getValueAtRowColumn(2,3).longValue()
+        //);
+        return List.of(1L, 2L, 3L);
     }
 
     Long function(Long a, Long b, Long c, Long x) {

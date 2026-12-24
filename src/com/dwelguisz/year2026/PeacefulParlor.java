@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.Stack;
 import java.util.stream.Collectors;
 
-public class AoC2026Day09 extends AoCDay {
+public class PeacefulParlor extends AoCDay {
     public static Map<Character, nextPieceCheck> CHECK_NEIGHBORS = new HashMap<>();
 
     public void solve() {

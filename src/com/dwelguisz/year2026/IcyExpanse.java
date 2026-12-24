@@ -21,7 +21,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class AoC2026Day10 extends AoCDay {
+public class IcyExpanse extends AoCDay {
 
     public static List<Coord2D> NEIGHBORS = List.of(new Coord2D(-1,0), new Coord2D(1,0), new Coord2D(0,-1), new Coord2D(0,1));
     public static Map<Character, Coord2D> NEIGHBORS_MOVE = Map.of('D', NEIGHBORS.get(1), 'U', NEIGHBORS.get(0), 'R', NEIGHBORS.get(3), 'L', NEIGHBORS.get(2));
@@ -235,20 +235,14 @@ public class AoC2026Day10 extends AoCDay {
                     .max(Comparator.naturalOrder()).orElse(Integer.MAX_VALUE/8);
             Part2State state = new Part2State(startingLocations, endingLocations, 0, maxStepsToEnd);
             pq.add(state);
-            int count = 0;
             int maxSteps = 0;
             while (!pq.isEmpty()) {
                 Part2State current = pq.poll();
                 maxSteps = Integer.max(maxSteps, current.getSteps());
-                count++;
-                if (count % 1000 == 0) {
-                    //System.out.println("Count: " + count + " | maxSteps: " + maxSteps);
-                }
                 for (int i = 0; i < smallRegions.size(); i++) {
                     smallRegions.get(i).setCurrentPoint(current.getCurrentLocations().get(i));
                 }
                 if (smallRegions.stream().allMatch(smallRegion::inShelter)) {
-                    System.out.println("Number of moves: " + current.getSteps());
                     return (long) current.getSteps();
                 }
                 if (visited.contains(current.getCurrentLocations())) {

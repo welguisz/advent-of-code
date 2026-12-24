@@ -19,14 +19,14 @@ null
 
 ## Times
 
-* Parsing: 10 ms
-* Part 1 Solve time: 9 ms
-* Part 2 Solve time: 0 ms
+* Parsing: 2 ms
+* Part 1 Solve time: 1 ms
+* Part 2 Solve time: 338 ms
 
 ## Solutions: 
 
 * Part 1: [10475,11012]
-* Part 2: [0,0]
+* Part 2: [14327,13754]
 
 | | |
 |:---|---:|

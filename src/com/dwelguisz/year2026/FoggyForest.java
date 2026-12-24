@@ -18,7 +18,7 @@ public class FoggyForest extends AoCDay {
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
         List<String> lines = readResoruceFile(2026, 3, false, 0);
-        List<Coord2D> values = parseLines(lines);
+        Set<Coord2D> values = parseLines(lines);
         timeMarkers[1] = Instant.now().toEpochMilli();
         part1Answer = solutionPart1(values);
         timeMarkers[2] = Instant.now().toEpochMilli();
@@ -27,8 +27,8 @@ public class FoggyForest extends AoCDay {
         printExplanation = true;
     }
 
-    public List<Coord2D> parseLines(List<String> lines) {
-        List<Coord2D> values = new ArrayList<>();
+    public Set<Coord2D> parseLines(List<String> lines) {
+        Set<Coord2D> values = new HashSet<>();
         int y = 0;
         for (String line : lines) {
             int x = 0;
@@ -45,68 +45,47 @@ public class FoggyForest extends AoCDay {
         return values;
     }
 
-    public Integer solutionPart1(List<Coord2D> values) {
-        Set<Set<Coord2D>> squares = new HashSet<>();
-        Integer maxSide = Math.max(maxX, maxY);
-        Integer maxDistance = 2 * maxSide;
-        for (final Coord2D c : values) {
-            for (int i = 1; i < maxDistance; i++) {
-                final Integer requiredManhattanDistance = i;
-                List<Coord2D> treesMDaway = values.stream()
-                        .filter(t -> c.manhattanDistance(t).equals(requiredManhattanDistance))
-                        .collect(Collectors.toList());
-                //there are two trees that are MD away. We need to see if there is another tree from both trees that
-                //the same Manhattan Distance from each other. If so, this is the fourth corner
-                if (!treesMDaway.isEmpty()) {
-                    final Coord2D possibleTreeDownX = c.add(new Coord2D(0, requiredManhattanDistance));
-                    final Coord2D possibleTreeDownY = c.add(new Coord2D(requiredManhattanDistance, 0));
-                    final Coord2D possibleTreeDiagnoal = c.add(new Coord2D(requiredManhattanDistance, requiredManhattanDistance));
-                    if (values.contains(possibleTreeDiagnoal) && values.contains(possibleTreeDownX) &&
-                            values.contains(possibleTreeDownY)) {
-                        squares.add(ImmutableSet.of(c, possibleTreeDownX, possibleTreeDownY, possibleTreeDiagnoal));
-                    }
+    public Integer solutionPart1(Set<Coord2D> values) {
+        Integer squares = 0;
+        for (final Coord2D a : values) {
+            for (final Coord2D b : values) {
+                if (a.equals(b)) {
+                    continue;
+                }
+                Integer deltaX = a.x - b.x;
+                Integer deltaY = a.y - b.y;
+                if ((deltaX < 0) || (deltaY <= 0)) {
+                    continue;
+                }
+                if ((deltaX != 0) && (deltaY != 0)) {
+                    continue;
+                }
+                Coord2D corner3 = new Coord2D(a.x - deltaY, a.y + deltaX);
+                Coord2D corner4 = new Coord2D(b.x - deltaY, b.y + deltaX);
+                if (values.contains(corner3) && values.contains(corner4)) {
+                    squares++;
                 }
             }
         }
-        return squares.size();
+        return squares;
     }
 
-    public Integer solutionPart2(List<Coord2D> values) {
-        Set<Set<Coord2D>> squares = new HashSet<>();
-        Integer maxSide = Math.max(maxX, maxY);
-        Integer maxDistance = 2 * maxSide;
-        for (final Coord2D c : values) {
-            for (int i = 1; i < maxDistance; i++) {
-                final Integer requiredManhattanDistance = i;
-                List<Coord2D> treesMDaway = values.stream()
-                        .filter(t -> c.manhattanDistance(t).equals(requiredManhattanDistance))
-                        .collect(Collectors.toList());
-                //there are two trees that are MD away. We need to see if there is another tree from both trees that
-                //the same Manhattan Distance from each other. If so, this is the fourth corner
-                if (!treesMDaway.isEmpty()) {
-                    final Coord2D possibleTreeDownX = c.add(new Coord2D(0, requiredManhattanDistance));
-                    final Coord2D possibleTreeDownY = c.add(new Coord2D(requiredManhattanDistance, 0));
-                    final Coord2D possibleTreeDiagnoal = c.add(new Coord2D(requiredManhattanDistance, requiredManhattanDistance));
-                    if (values.contains(possibleTreeDiagnoal) && values.contains(possibleTreeDownX) &&
-                            values.contains(possibleTreeDownY)) {
-                        squares.add(ImmutableSet.of(c, possibleTreeDownX, possibleTreeDownY, possibleTreeDiagnoal));
-                    }
-                    treesMDaway.remove(possibleTreeDownX);
-                    treesMDaway.remove(possibleTreeDownY);
-                    for (Coord2D possibleDiagnoal : treesMDaway) {
-                        Coord2D diff = possibleDiagnoal.add(c.multiply(-1));
-
-                        Coord2D possible1 = c.add(new Coord2D(diff.y * -1, diff.x));
-                        if (values.contains(possible1)) {
-                            Coord2D possibleDiagnnoalSquared = possible1.add(diff);
-                            if (values.contains(possibleDiagnnoalSquared)) {
-                                squares.add(ImmutableSet.of(c, possible1, possibleDiagnoal, possibleDiagnnoalSquared));
-                            }
-                        }
-                    }
+    public Integer solutionPart2(Set<Coord2D> values) {
+        Integer squares = 0;
+        for (final Coord2D a : values) {
+            for (final Coord2D b : values) {
+                Integer deltaX = a.x - b.x;
+                Integer deltaY = a.y - b.y;
+                if ((deltaX < 0) || (deltaY <= 0)) {
+                    continue;
+                }
+                Coord2D corner3 = new Coord2D(a.x - deltaY, a.y + deltaX);
+                Coord2D corner4 = new Coord2D(b.x - deltaY, b.y + deltaX);
+                if (values.contains(corner3) && values.contains(corner4)) {
+                    squares++;
                 }
             }
         }
-        return squares.size();
+        return squares;
     }
 }
