@@ -19,9 +19,9 @@ null
 
 ## Times
 
-* Parsing: 2 ms
-* Part 1 Solve time: 1 ms
-* Part 2 Solve time: 338 ms
+* Parsing: 10 ms
+* Part 1 Solve time: 2 ms
+* Part 2 Solve time: 44 ms
 
 ## Solutions: 
 

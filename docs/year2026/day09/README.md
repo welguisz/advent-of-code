@@ -20,7 +20,7 @@ null
 ## Times
 
 * Parsing: 7 ms
-* Part 1 Solve time: 11 ms
+* Part 1 Solve time: 12 ms
 * Part 2 Solve time: 21 ms
 
 ## Solutions: 

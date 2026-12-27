@@ -14,6 +14,10 @@ import java.util.Map;
 public class LavaFlow extends AoCDay {
     Map<String, Coord2D> knownLocations;
     Map<String, List<LavaLocation>> extendedStuff;
+    static final String ORIGIN = "@origin";
+    Map<String, String> parent = new HashMap<>();
+    Map<String, Coord2D> offset = new HashMap<>();
+
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
         List<String> lines = readResoruceFile(2026, 7, false, 0);
@@ -113,35 +117,63 @@ public class LavaFlow extends AoCDay {
         }
     }
 
+    String find(String name) {
+        String p = parent.get(name);
+        if (p == null) {
+            parent.put(name, name);
+            offset.put(name, new Coord2D(0,0));
+            return name;
+        }
+        if (p.equals(name)) return name;
+        String root = find(p);
+        if (!root.equals(p)) {
+            offset.put(name, offset.get(name).add(offset.get(p)));
+            parent.put(name, root);
+        }
+        return root;
+    }
+
+    void join(String name, String base, Coord2D delta) {
+        String rootA = find(name);
+        String rootB = find(base);
+        parent.put(rootA, rootB);
+        offset.put(rootA, offset.get(base).add(delta).add(offset.get(name).multiply(-1)));
+    }
+
     Coord2D solutionPart2(List<LavaLocation> values) {
+        parent.clear();
+        offset.clear();
+        for (LavaLocation item : values) {
+            if (item.location != null) {
+                join(item.name, ORIGIN, item.location);
+            } else if (item.from != null) {
+                join(item.name, item.from.getRight(), item.from.getLeft());
+            }
+        }
         List<Day07SolverHelper.LinearEquation> xEqs = new ArrayList<>();
         List<Day07SolverHelper.LinearEquation> yEqs = new ArrayList<>();
 
+        String originRoot = find(ORIGIN);
+        Coord2D originOffset = offset.get(ORIGIN);
+        xEqs.add(Day07SolverHelper.LinearEquation.anchor(originRoot, -originOffset.x));
+        yEqs.add(Day07SolverHelper.LinearEquation.anchor(originRoot, -originOffset.y));
+
         for (LavaLocation item : values) {
-            if (item.location != null) {
-                xEqs.add(Day07SolverHelper.LinearEquation.anchor(item.name, item.location.x));
-                yEqs.add(Day07SolverHelper.LinearEquation.anchor(item.name, item.location.y));
-            } else if (item.from != null) {
-                String base = item.from.getRight();
-                Coord2D delta = item.from.getLeft();
-                xEqs.add(Day07SolverHelper.LinearEquation.offset(item.name, base, delta.x));
-                yEqs.add(Day07SolverHelper.LinearEquation.offset(item.name, base, delta.y));
-            } else if (item.between != null) {
-                xEqs.add(Day07SolverHelper.LinearEquation.midpoint(
-                        item.name,
-                        item.between.getLeft(),
-                        item.between.getRight()
-                ));
-                yEqs.add(Day07SolverHelper.LinearEquation.midpoint(
-                        item.name,
-                        item.between.getLeft(),
-                        item.between.getRight()
-                ));
-            }
+            if (item.between == null) continue;
+            String a = item.between.getLeft();
+            String b = item.between.getRight();
+            String rootMid = find(item.name);
+            String rootA = find(a);
+            String rootB = find(b);
+            Coord2D known = offset.get(a).add(offset.get(b)).add(offset.get(item.name).multiply(-2));
+            var terms = Day07SolverHelper.LinearEquation.midpoint(rootMid, rootA, rootB).terms();
+            xEqs.add(new Day07SolverHelper.LinearEquation(terms, known.x));
+            yEqs.add(new Day07SolverHelper.LinearEquation(terms, known.y));
         }
 
-        var xVal = Day07SolverHelper.solveForVariable(xEqs, "X").exactBigInteger();
-        var yVal = Day07SolverHelper.solveForVariable(yEqs, "X").exactBigInteger();
-        return new Coord2D(xVal.intValueExact(), yVal.intValueExact());
+        String target = find("X");
+        int x = Day07SolverHelper.solveForVariable(xEqs, target).exactBigInteger().intValueExact();
+        int y = Day07SolverHelper.solveForVariable(yEqs, target).exactBigInteger().intValueExact();
+        return new Coord2D(x,y).add(offset.get("X"));
     }
 }

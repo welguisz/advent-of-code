@@ -153,7 +153,9 @@ public final class RationalLinearSolver {
 
             BigFraction pivot = m[pivotRow][col];
             for (int c = col; c < totalCols; c++) {
-                m[pivotRow][c] = m[pivotRow][c].divide(pivot);
+                if (!m[pivotRow][c].isZero()) {
+                    m[pivotRow][c] = m[pivotRow][c].divide(pivot);
+                }
             }
 
             for (int r = 0; r < rows; r++) {
@@ -162,6 +164,7 @@ public final class RationalLinearSolver {
                 }
                 BigFraction factor = m[r][col];
                 for (int c = col; c < totalCols; c++) {
+                    if (m[pivotRow][c].isZero()) continue;
                     m[r][c] = m[r][c].subtract(factor.multiply(m[pivotRow][c]));
                 }
             }
