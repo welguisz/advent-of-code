@@ -1,32 +1,33 @@
 package com.dwelguisz.year2026;
 
 import com.dwelguisz.base.AoCDay;
-import com.dwelguisz.utilities.Coord2D;
 import com.dwelguisz.utilities.Grid;
 import com.google.common.collect.ImmutableMap;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.Value;
-import lombok.experimental.NonFinal;
-import org.apache.commons.lang3.tuple.Pair;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Set;
-import java.util.Stack;
-import java.util.stream.Collectors;
 
 public class PeacefulParlor extends AoCDay {
-    public static Map<Character, nextPieceCheck> CHECK_NEIGHBORS = new HashMap<>();
+    static final int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8;
+    static final char[] PIECES = {'F', '7', 'J', '|', 'L', '-'};
+    static final int[] MASKS = {DOWN|RIGHT, DOWN|LEFT, UP|LEFT, UP|DOWN, UP|RIGHT, LEFT|RIGHT};
+    static final int[] MASK_OF = new int[128];
+    static { for(int i = 0; i < 6; i++) MASK_OF[PIECES[i]] = MASKS[i];}
+
+    int[] step;
+    int[] on;
+    int[] off;
+    int[] end;
+    int edgesOn;
+    boolean[] open;
+    static final int[] DIRS = {UP, DOWN, LEFT, RIGHT};
+    static final int[] OPPOSITE = {DOWN, UP, RIGHT, LEFT};
+    int totalCells;
+
+    ArrayDeque<Integer> recheck = new ArrayDeque<>();
+
 
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
@@ -41,64 +42,49 @@ public class PeacefulParlor extends AoCDay {
     }
 
     char[][] parseLines(List<String> lines) {
-        createCheckMap();
         return Grid.createCharGrid(lines);
     }
 
-    @Value
-    public static class nextPieceCheck {
-        Character value;
-        Map<Coord2D, List<Character>> allowedPieces;
-
-        public boolean isValidPiece(Map<Coord2D, Character> neighbors) {
-            return allowedPieces.entrySet().stream()
-                    .allMatch(e -> e.getValue().contains(neighbors.get(e.getKey())));
+    boolean[] possiblePieces(char[][] grid, int row, int col) {
+        char up = getGrid(grid, row-1, col);
+        char down = getGrid(grid, row+1, col);
+        char left = getGrid(grid, row, col-1);
+        char right = getGrid(grid, row, col+1);
+        int must = 0;
+        int mustNot = 0;
+        if (up != '.') {
+            if ((MASK_OF[up] & DOWN) != 0) {
+                must |= UP;
+            } else {
+                mustNot |= UP;
+            }
         }
-    }
-
-    public void createCheckMap() {
-        CHECK_NEIGHBORS.put('|', new nextPieceCheck('|',
-                Map.of(
-                        new Coord2D(1, 0), List.of('|', '.', 'L', 'J'),
-                        new Coord2D(-1, 0), List.of('|', '.', 'F', '7'),
-                        new Coord2D(0, -1), List.of('|', '.', '#', 'J', '7'),
-                        new Coord2D(0, 1), List.of('|', '.', '#', 'L', 'F')
-                )));
-        CHECK_NEIGHBORS.put('-', new nextPieceCheck('-',
-                Map.of(
-                        new Coord2D(0, 1), List.of('-', '.', '7', 'J'),
-                        new Coord2D(0, -1), List.of('-', '.', 'F', 'L'),
-                        new Coord2D(-1, 0), List.of('#', '.', '-', 'L', 'J'),
-                        new Coord2D(1, 0), List.of('#', '.', '-', 'F', '7')
-                )));
-        CHECK_NEIGHBORS.put('F', new nextPieceCheck('F',
-                Map.of(
-                        new Coord2D(1, 0), List.of('|', 'L', 'J', '.'),
-                        new Coord2D(0, 1), List.of('-', '7', '.', 'J'),
-                        new Coord2D(-1, 0), List.of('#', '.', 'L', '-', 'J'),
-                        new Coord2D(0, -1), List.of('#', '7', '|', '.', 'J')
-                )));
-        CHECK_NEIGHBORS.put('7', new nextPieceCheck('7',
-                Map.of(
-                        new Coord2D(0, -1), List.of('-', 'F', '.', 'L'),
-                        new Coord2D(1, 0), List.of('|', 'J', '.', 'L'),
-                        new Coord2D(-1, 0), List.of('#', '.', 'L', '-', 'J'),
-                        new Coord2D(0, 1), List.of('#', 'F', '|', '.', 'L')
-                )));
-        CHECK_NEIGHBORS.put('L', new nextPieceCheck('L',
-                Map.of(
-                        new Coord2D(-1, 0), List.of('|', 'F', '.', '7'),
-                        new Coord2D(0, 1), List.of('-', 'J', '.', '7'),
-                        new Coord2D(1, 0), List.of('7', 'F', '-', '#', '.'),
-                        new Coord2D(0, -1), List.of('7', 'J', '|', '#', '.')
-                )));
-        CHECK_NEIGHBORS.put('J', new nextPieceCheck('J',
-                Map.of(
-                        new Coord2D(-1, 0), List.of('|', 'F', '.', '7'),
-                        new Coord2D(0, -1), List.of('-', 'F', '.', 'L'),
-                        new Coord2D(1, 0), List.of('-', '#', '.', 'F', '7'),
-                        new Coord2D(0, 1), List.of('|', '#', '.', 'F', 'L')
-                )));
+        if (down != '.') {
+            if ((MASK_OF[down] & UP) != 0) {
+                must |= DOWN;
+            } else {
+                mustNot |= DOWN;
+            }
+        }
+        if (left != '.') {
+            if ((MASK_OF[left] & RIGHT) != 0) {
+                must |= LEFT;
+            } else {
+                mustNot |= LEFT;
+            }
+        }
+        if (right != '.') {
+            if ((MASK_OF[right] & LEFT) != 0) {
+                must |= RIGHT;
+            } else {
+                mustNot |= RIGHT;
+            }
+        }
+        boolean[] fits = new boolean[6];
+        for (int i = 0; i < MASKS.length; i++) {
+            fits[i] = ((MASKS[i] & must) == must) && ((MASKS[i] & mustNot) == 0);
+        }
+        return fits;
     }
 
     Long solutionPart1(char[][] grid) {
@@ -113,10 +99,25 @@ public class PeacefulParlor extends AoCDay {
         }
         while (placed) {
             placed = false;
-            Map<Integer, PriorityQueue<Pair<Coord2D, List<Character>>>> constrainedPieces = findConstrainedPieces(grid, new Coord2D(0,0));
-            if (!constrainedPieces.getOrDefault(1, new PriorityQueue<>()).isEmpty()) {
-                placed = true;
-                constrainedPieces.get(1).stream().forEach(p -> grid[p.getLeft().x][p.getLeft().y] = p.getRight().get(0));
+            for (int i = 0; i < grid.length; i++) {
+                for (int j = 0; j < grid[0].length; j++) {
+                    if (getGrid(grid, i, j) != '.') {
+                        continue;
+                    }
+                    boolean fits[] = possiblePieces(grid, i, j);
+                    int counts = 0;
+                    for (int k = 0; k < fits.length; k++) {
+                        counts += fits[k] ? 1 : 0;
+                    }
+                    if (counts == 1) {
+                        for (int k = 0; k < PIECES.length; k++) {
+                            if (fits[k]) {
+                                grid[i][j] = PIECES[k];
+                                placed = true;
+                            }
+                        }
+                    }
+                }
             }
         }
         return countKnownItems(grid);
@@ -128,16 +129,6 @@ public class PeacefulParlor extends AoCDay {
         }
         return grid[row][col];
     }
-
-    public static Map<Character, List<Coord2D>> ALLOWED_NEXT_STEPS = Map.of(
-            '-', List.of(new Coord2D(0, -1), new Coord2D(0, 1)),
-            '|', List.of(new Coord2D(-1, 0), new Coord2D(1, 0)),
-            'F', List.of(new Coord2D(0, 1), new Coord2D(1, 0)),
-            '7', List.of(new Coord2D(1, 0), new Coord2D(0, -1)),
-            'L', List.of(new Coord2D(-1, 0), new Coord2D(0, 1)),
-            'J', List.of(new Coord2D(-1, 0), new Coord2D(0, -1)),
-            '#', new ArrayList<>()
-    );
 
     Map<Character, Long> pieceCost = new ImmutableMap.Builder<Character, Long>()
             .put('|', 2L)
@@ -160,454 +151,118 @@ public class PeacefulParlor extends AoCDay {
         return microseconds;
     }
 
-    Map<Integer, PriorityQueue<Pair<Coord2D,List<Character>>>> findConstrainedPieces(char[][] grid, Coord2D currentPosition) {
-
-        Map<Integer, PriorityQueue<Pair<Coord2D,List<Character>>>> constrainedPieces = new HashMap<>();
-        for (int i = 0; i < grid.length; i++) {
-            for (int j = 0; j < grid[0].length; j++) {
-                if (grid[i][j] == '.') {
-                    Map<Coord2D, Character> neighbors = new HashMap<>();
-                    neighbors.put(new Coord2D(-1, 0), getGrid(grid, i - 1, j));
-                    neighbors.put(new Coord2D(0, -1), getGrid(grid, i, j - 1));
-                    neighbors.put(new Coord2D(1, 0), getGrid(grid, i + 1, j));
-                    neighbors.put(new Coord2D(0, 1), getGrid(grid, i, j + 1));
-                    List<Character> possibleChars = new ArrayList<>();
-                    for (Map.Entry<Character, nextPieceCheck> check : CHECK_NEIGHBORS.entrySet()) {
-                        if (check.getValue().isValidPiece(neighbors)) {
-                            possibleChars.add(check.getKey());
-                        }
-                    }
-                    constrainedPieces.computeIfAbsent(possibleChars.size(), k -> new PriorityQueue<>(500,
-                            Comparator.comparingInt(a -> a.getLeft().manhattanDistance(currentPosition)))
-                            ).add(Pair.of(new Coord2D(i,j), possibleChars));
-                }
+    void applyCellRule(int cell) {
+        int inAll = 15, inAny = 0;
+        for (int mask : MASKS) {
+            if ((mask & on[cell]) == on[cell] && (mask & off[cell]) == 0) {
+                inAll &= mask;
+                inAny |= mask;
             }
         }
-        return constrainedPieces;
-    }
-
-    @Value
-    @RequiredArgsConstructor
-    public static class PCBState {
-        Coord2D position;
-        Character previousPiece;
-        @NonFinal
-        @Setter
-        @Getter
-        Character piece;
-        @NonFinal
-        @Setter
-        @Getter
-        int mostConstrainedPieceSize = 1;
-        @NonFinal
-        @Setter
-        @Getter
-        Map<Integer, PriorityQueue<Pair<Coord2D, List<Character>>>> constrainedPieces;
-        @NonFinal
-        @Setter
-        @Getter
-        List<Character> piecesToTry;
-        @NonFinal
-        @Setter
-        @Getter
-        List<Coord2D> forcedCells = new ArrayList<>();
-        @NonFinal
-        @Setter
-        @Getter
-        boolean placed = false;
-        @NonFinal
-        @Setter
-        @Getter
-        boolean deadSpotDetected = false;
-        @NonFinal
-        @Setter
-        @Getter
-        boolean loopDetected = false;
-        @NonFinal
-        @Setter
-        @Getter
-        boolean done = false;
-
-        public Character nextPiece() {
-            if (piecesToTry.isEmpty()) {
-                piece = null;
-                return null;
+        for (int d = 0; d < 4; d++) {
+            if ((inAll & DIRS[d]) != 0) {
+                turnOn(cell, d);
             }
-            piece = piecesToTry.remove(0);
-            return piece;
-        }
-
-        public boolean noValidPieces() {
-            return piecesToTry.isEmpty();
-        }
-
-        public boolean isValid() {
-            return !(deadSpotDetected || loopDetected);
-        }
-
-        private static List<Coord2D> NEIGHBORS = List.of(new Coord2D(1,0), new Coord2D(-1,0), new Coord2D(0,1), new Coord2D(0,-1));
-        private static List<Character> TRACE_PIECES = List.of('|', '-', 'F', 'L', '7', 'J');
-
-        public void updateCellsWithOnlyOneChoice(char[][]grid, int totalActiveSpaces) {
-            Set<Coord2D> visited = new HashSet<>();
-            Coord2D currentPosition = new Coord2D(position.x, position.y);
-            Deque<Coord2D> queue = new ArrayDeque<>();
-            queue.add(currentPosition);
-            while (!queue.isEmpty()) {
-                Coord2D current = queue.remove();
-                visited.add(current);
-                List<Coord2D> nextPos = NEIGHBORS.stream().map(p -> p.add(current))
-                        .filter(p -> !visited.contains(p))
-                        .filter(p -> getGrid(grid, p.x, p.y) != '#')
-                        .toList();
-                for (Coord2D next : nextPos) {
-                    if (grid[next.x][next.y] != '.') {
-                        continue;
-                    }
-                    Map<Coord2D, Character> neighbors = new HashMap<>();
-                    neighbors.put(new Coord2D(-1, 0), getGrid(grid, next.x - 1, next.y));
-                    neighbors.put(new Coord2D(0, -1), getGrid(grid, next.x, next.y - 1));
-                    neighbors.put(new Coord2D(1, 0), getGrid(grid, next.x + 1, next.y));
-                    neighbors.put(new Coord2D(0, 1), getGrid(grid, next.x, next.y + 1));
-                    List<Character> possibleChars = new ArrayList<>();
-                    for (Map.Entry<Character, nextPieceCheck> check : CHECK_NEIGHBORS.entrySet()) {
-                        if (check.getValue().isValidPiece(neighbors)) {
-                            possibleChars.add(check.getKey());
-                        }
-                    }
-                    if (possibleChars.isEmpty()) {
-                        deadSpotDetected = true;
-                        undoForcedCells(grid);
-                        return;
-                    }
-                    if (possibleChars.size() == 1) {
-                        grid[next.x][next.y] = possibleChars.get(0);
-                        forcedCells.add(new Coord2D(next.x, next.y));
-                        int loopStatus = checkLoopStatus(grid, next, totalActiveSpaces);
-                        if (loopStatus == -1) {
-                            loopDetected = true;
-                            undoForcedCells(grid);
-                            return;
-                        } else if (loopStatus == 1) {
-                            done = true;
-                        }
-                        queue.add(next);
-                        queue.addAll(NEIGHBORS.stream()
-                                .map(next::add)
-                                .filter(p -> !List.of('#','.').contains(getGrid(grid, p.x, p.y)))
-                                .filter(p -> !visited.contains(p)).toList());
-
-                    }
-                }
-
+            else if ((inAny & DIRS[d]) == 0) {
+                turnOff(cell, d);
             }
-        }
-
-        public void undoForcedCells(char[][] grid) {
-            for(Coord2D force: forcedCells) {
-                grid[force.x][force.y] = '.';
-            }
-            forcedCells.clear();
-        }
-
-        public Pair<Coord2D, List<Character>> getNextState(char[][] grid) {
-            Set<Coord2D> visited = new HashSet<>();
-            Coord2D currentPosition = new Coord2D(position.x, position.y);
-            PriorityQueue<Coord2D> queue = new PriorityQueue<>(500, Comparator.comparingInt(a -> a.manhattanDistance(currentPosition)));
-            queue.add(currentPosition);
-            int currentSize = 100;
-            Pair<Coord2D, List<Character>> currentSelection = null;
-            while (!queue.isEmpty()) {
-                Coord2D current = queue.poll();
-                if (visited.contains(current)) {
-                    continue;
-                }
-                visited.add(current);
-                List<Coord2D> nextPos = NEIGHBORS.stream().map(p -> p.add(current))
-                        .filter(p -> !visited.contains(p))
-                        .filter(p -> getGrid(grid, p.x, p.y) != '#')
-                        .toList();
-                List<Coord2D> nextItems = NEIGHBORS.stream().map(p -> p.add(current))
-                        .filter(p -> !visited.contains(p)).toList();
-                queue.addAll(nextItems);
-                for (Coord2D next : nextPos) {
-                    if (grid[next.x][next.y] != '.') {
-                        continue;
-                    }
-                    Map<Coord2D, Character> neighbors = new HashMap<>();
-                    neighbors.put(new Coord2D(-1, 0), getGrid(grid, next.x - 1, next.y));
-                    neighbors.put(new Coord2D(0, -1), getGrid(grid, next.x, next.y - 1));
-                    neighbors.put(new Coord2D(1, 0), getGrid(grid, next.x + 1, next.y));
-                    neighbors.put(new Coord2D(0, 1), getGrid(grid, next.x, next.y + 1));
-                    List<Character> possibleChars = new ArrayList<>();
-                    for (Map.Entry<Character, nextPieceCheck> check : CHECK_NEIGHBORS.entrySet()) {
-                        if (check.getValue().isValidPiece(neighbors)) {
-                            possibleChars.add(check.getKey());
-                        }
-                    }
-                    if (possibleChars.isEmpty()) {
-                        deadSpotDetected = true;
-                        undoForcedCells(grid);
-                        return null;
-                    }
-                    if (possibleChars.size() == 2) {
-                        return Pair.of(next, possibleChars);
-                    } else if (next.manhattanDistance(this.position) > 10 && currentSelection != null) {
-                        return currentSelection;
-                    }
-                    if (currentSize > possibleChars.size()) {
-                        currentSize = possibleChars.size();
-                        currentSelection = Pair.of(next, possibleChars);
-                    }
-                }
-
-            }
-            return null;
-        }
-
-        public int checkLoopStatus(char[][] grid, Coord2D start, int totalActiveCells) {
-            char startCh = getGrid(grid, start.x, start.y);
-            if (startCh == '.' || startCh == '#') {
-                return 0;
-            }
-
-            Coord2D prev = null;
-            Coord2D curr = start;
-            Set<Coord2D> seen = new HashSet<>();
-            seen.add(curr);
-
-            while (true) {
-                char currCh = getGrid(grid, curr.x, curr.y);
-                List<Coord2D> dirs = ALLOWED_NEXT_STEPS.getOrDefault(currCh, List.of());
-                Coord2D next = null;
-
-                for (Coord2D d : dirs) {
-                    Coord2D cand = curr.add(d);
-                    if (prev != null && cand.equals(prev)) {
-                        continue;
-                    }
-                    char candCh = getGrid(grid, cand.x, cand.y);
-                    if (candCh == '.' || candCh == '#') {
-                        continue;
-                    }
-                    Coord2D backDir = new Coord2D(-d.x, -d.y);
-                    List<Coord2D> candDirs = ALLOWED_NEXT_STEPS.getOrDefault(candCh, List.of());
-                    if (candDirs.contains(backDir)) {
-                        next = cand;
-                        break;
-                    }
-                }
-
-                if (next == null) {
-                    return 0;
-                }
-
-                if (seen.contains(next)) {
-                    return (seen.size() == totalActiveCells) ? 1 : -1;
-                }
-
-                seen.add(next);
-                prev = curr;
-                curr = next;
-            }
-        }
-
-
-        private char getGrid(char[][] grid, int row, int col) {
-            if (row < 0 || row >= grid.length || col < 0 || col >= grid[0].length) {
-                return '#';
-            }
-            return grid[row][col];
         }
     }
 
-    boolean noOpenSpacesRemain(char[][] grid) {
-        for (int i = 0; i < grid.length; i++) {
-            for (int j = 0; j < grid[0].length; j++) {
-                if (grid[i][j] == '.') {
-                    return false;
-                }
+    public void applyNoEarlyLoopRule(int cell) {
+        if (edgesOn >= totalCells - 1) return;
+        for (int d = 0; d < 4; d++) {
+            if (end[cell] == cell + step[d] && ((on[cell] | off[cell]) & DIRS[d]) == 0) {
+                turnOff(cell,d);
             }
         }
-        return true;
     }
 
-    int countOpenSpaces(char[][] grid) {
-        int count = 0;
-        for (int i = 0; i < grid.length; i++) {
-            for (int j = 0; j < grid[0].length; j++) {
-                if (grid[i][j] == '.') {
-                    count++;
-                }
-            }
+    public void turnOn(int cell, int d) {
+        if ((on[cell] & DIRS[d]) != 0) return;
+        int other = cell + step[d];
+        on[cell] |= DIRS[d];
+        on[other] |= OPPOSITE[d];
+        edgesOn++;
+        int endA = end[cell];
+        int endB = end[other];
+        if (endA != other) {
+            end[endA] = endB;
+            end[endB] = endA;
         }
-        return count;
+        recheck.add(cell);
+        recheck.add(other);
+        recheck.add(endA);
+        recheck.add(endB);
     }
 
-    Long solutionPart2(char[][] tgrid) {
-        char[][] grid = copyGrid(tgrid);
-        Map<Integer, PriorityQueue<Pair<Coord2D, List<Character>>>> constrainedPoints = findConstrainedPieces(grid, new Coord2D(0,0));
-        int leastPieces = 0;
-        while(constrainedPoints.getOrDefault(leastPieces, new PriorityQueue<>()).isEmpty()) {
-            leastPieces++;
+    void turnOff(int cell, int d) {
+        if ((off[cell] & DIRS[d]) != 0) return;
+        int other = cell + step[d];
+        off[cell] |= DIRS[d];
+        recheck.add(cell);
+        if (open[other]) {
+            off[other] |= OPPOSITE[d];
+            recheck.add(other);
         }
-        int openSpaces = 0;
-        int unknownSpaces = 0;
-        for (int i = 0; i < grid.length; i++) {
-            for (int j = 0; j < grid[0].length; j++) {
-                openSpaces = grid[i][j] != '#' ? openSpaces + 1 : openSpaces;
-                unknownSpaces = grid[i][j] == '.' ? unknownSpaces + 1 : unknownSpaces;
+    }
+
+    Long solutionPart2(char[][] grid) {
+        int width = grid[0].length + 2;
+        int size = (grid.length + 2) * width;
+        step = new int[]{-width, width, -1, 1};
+        on = new int[size];
+        off = new int[size];
+        end = new int[size];
+        open = new boolean[size];
+        totalCells = 0;
+        recheck.clear();
+
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < grid[0].length; c++) {
+                int cell = (r + 1) * width + c + 1;
+                end[cell] = cell;
+                if (grid[r][c] != '#') {
+                    open[cell] = true;
+                    totalCells++;
+                }
             }
         }
 
-        Stack<PCBState> stack = new Stack<>();
-        Pair<Coord2D, List<Character>> tmp = constrainedPoints.get(leastPieces).poll();
-        Coord2D start = tmp.getLeft();
-        PCBState current = new PCBState(start, grid[start.x][start.y]);
-        current.setPiecesToTry(tmp.getRight());
-        while (!stack.isEmpty() || !current.noValidPieces()) {
-            Coord2D pos = current.getPosition();
-            Character piece = current.nextPiece();
-            boolean placed = current.isPlaced();
-            if(noOpenSpacesRemain(grid)) {
-                if (gridDone(grid)) {
-                    return countKnownItems(grid);
+        for (int r = 0; r < grid.length; r++) {
+            for(int c = 0; c < grid[0].length; c++) {
+                int cell = (r + 1) * width + c + 1;
+                if (!open[cell]) continue;
+                recheck.add(cell);
+                for (int d = 0; d < 4; d++) {
+                    if (!open[cell + step[d]]) {
+                        turnOff(cell, d);
+                    } else if (grid[r][c] != '.') {
+                        if ((MASK_OF[grid[r][c]] & DIRS[d]) != 0) turnOn(cell, d);
+                        else turnOff(cell, d);
+                    }
                 }
-                current.undoForcedCells(grid);
-                grid[pos.x][pos.y] = '.';
-                continue;
+            }
+        }
 
-            }
-            //Place piece and fill as much as possible
-            if (placed) {
-                current.undoForcedCells(grid);
-                grid[pos.x][pos.y] = '.';
-                current.setPlaced(false);
-            }
-            if (piece == null) {
-                current.undoForcedCells(grid);
-                grid[pos.x][pos.y] = '.';
-                current = stack.pop();
-                continue;
-            }
-            grid[pos.x][pos.y] = piece;
-            int loopDetection = current.checkLoopStatus(grid, pos, openSpaces);
-            if (loopDetection == -1) {
-                current.undoForcedCells(grid);
-                grid[pos.x][pos.y] = '.';
-                continue;
-            }
-            if (loopDetection == 1) {
-                return countKnownItems(grid);
-            }
-            current.setPlaced(true);
-            current.updateCellsWithOnlyOneChoice(grid, openSpaces);
-            //dead-end or loop detected
-            if (current.isDone()) {
-                return countKnownItems(grid);
-            }
-            if (!current.isValid()) {
-                current.undoForcedCells(grid); //is this needed?
-                grid[pos.x][pos.y] = '.';
-                current.setDeadSpotDetected(false);
-                current.setLoopDetected(false);
-                continue;
-            }
-            Pair<Coord2D, List<Character>> nextState = current.getNextState(grid);
-            if (!current.isValid()) {
-                current.undoForcedCells(grid); //is this needed?
-                grid[pos.x][pos.y] = '.';
-                current.setDeadSpotDetected(false);
-                current.setLoopDetected(false);
-                continue;
-            }
-            if (nextState == null && !stack.isEmpty()) {
-                if (noOpenSpacesRemain(grid)) {
-                    if (gridDone(grid)) {
-                        return countKnownItems(grid);
-                    }
-                    current.undoForcedCells(grid);
-                    grid[pos.x][pos.y] = '.';
-                    if (current.noValidPieces()) {
-                        current = stack.pop();
-                        pos = current.getPosition();
-                        current.undoForcedCells(grid);
-                        grid[pos.x][pos.y] = '.';
-                        current = stack.pop();
-                    }
-                    continue;
+        while (!recheck.isEmpty()) {
+            int cell = recheck.poll();
+            applyCellRule(cell);
+            applyNoEarlyLoopRule(cell);
+        }
+
+        if (edgesOn != totalCells) {
+            throw new IllegalStateException("Deduction stopped early: " + edgesOn + " of " + totalCells + " edges");
+        }
+
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < grid[0].length; c++) {
+                int cell = (r + 1) * width + c + 1;
+                for (int i = 0; i < PIECES.length; i++) {
+                    if (on[cell] == MASKS[i]) grid[r][c] = PIECES[i];
                 }
             }
-            if (nextState == null && stack.isEmpty()) {
-                break;
-            }
-            PCBState nextPCB = new PCBState(nextState.getKey(), grid[nextState.getKey().x][nextState.getKey().y]);
-            nextPCB.setPiecesToTry(nextState.getValue());
-            //current.getNextState(false);
-            stack.push(current);
-            current = nextPCB;
         }
         return countKnownItems(grid);
     }
-
-    public boolean gridDone(char[][] grid) {
-        Coord2D startingPoint = null;
-        for (int i = 0; i < grid.length; i++) {
-            for (int j = 0; j < grid[0].length; j++) {
-                if (grid[i][j] != '#') {
-                    startingPoint = new Coord2D(i, j);
-                    break;
-                }
-                if (startingPoint != null) {
-                    break;
-                }
-            }
-        }
-        int totalPieces = 0;
-        for(int i = 0; i < grid.length; i++) {
-            for(int j = 0; j < grid[0].length; j++) {
-                if (grid[i][j] != '#') {
-                    totalPieces++;
-                }
-            }
-        }
-        Set<Coord2D> seen = new HashSet<>();
-        Coord2D currentPoint = new Coord2D(startingPoint.x, startingPoint.y);
-        Coord2D previous = null;
-        while(true) {
-            if (seen.contains(currentPoint)) {
-                return seen.size() == totalPieces;
-            }
-            char currentPiece = grid[currentPoint.x][currentPoint.y];
-            List<Coord2D> nextSteps = ALLOWED_NEXT_STEPS.get(currentPiece);
-            final Coord2D cp = new Coord2D(currentPoint.x, currentPoint.y);
-            List<Coord2D> nextPosition = nextSteps.stream().map(p -> p.add(cp)).collect(Collectors.toList());
-            //not valid since this hits a # which is not possible
-            if (nextPosition.stream().anyMatch(p -> getGrid(grid,p.x,p.y) == '#')) {
-                return false;
-            }
-            final Coord2D prevP = (previous == null) ? null : new Coord2D(previous.x, previous.y);
-            Coord2D next = (previous == null) ? nextPosition.get(0) : nextPosition.stream().filter(p -> !prevP.equals(p)).toList().get(0);
-            Character nextPiece = getGrid(grid,next.x,next.y);
-            Coord2D diff = currentPoint.add(next.multiply(-1));
-            if (ALLOWED_NEXT_STEPS.get(nextPiece).contains(diff)) {
-                seen.add(currentPoint);
-                previous = currentPoint;
-                currentPoint = next;
-            } else {
-                return false;
-            }
-        }
-    }
-
-    public char[][] copyGrid(char[][] grid) {
-        char[][] copy = new char[grid.length][grid[0].length];
-        for (int i = 0; i < grid.length; i++) {
-            for (int j = 0; j < grid[0].length; j++) {
-                copy[i][j] = grid[i][j];
-            }
-        }
-        return copy;
-    }
-
 }

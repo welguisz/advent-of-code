@@ -2,6 +2,7 @@ package com.dwelguisz.year2026;
 
 import com.dwelguisz.base.AoCDay;
 import com.dwelguisz.utilities.Coord2D;
+import com.google.common.collect.ImmutableMap;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -12,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,9 +27,17 @@ public class IcyExpanse extends AoCDay {
 
     public static List<Coord2D> NEIGHBORS = List.of(new Coord2D(-1,0), new Coord2D(1,0), new Coord2D(0,-1), new Coord2D(0,1));
     public static Map<Character, Coord2D> NEIGHBORS_MOVE = Map.of('D', NEIGHBORS.get(1), 'U', NEIGHBORS.get(0), 'R', NEIGHBORS.get(3), 'L', NEIGHBORS.get(2));
+
+    public static Map<Coord2D, Integer> DIRECTION_HASH = ImmutableMap.of(
+            new Coord2D(0, 1), 0,
+            new Coord2D(0, -1), 1,
+            new Coord2D(1, 0), 2,
+            new Coord2D(-1, 0), 3
+    );
+
     @Value
     public static class smallRegionBFS {
-        Coord2D current;
+        int current;
         Integer steps;
     }
 
@@ -50,7 +60,23 @@ public class IcyExpanse extends AoCDay {
         @NonFinal
         @Setter
         @Getter
-        int[][] distanceToShelter;
+        int[][] precomputeMoves;
+        @NonFinal
+        @Setter
+        @Getter
+        int cellCount;
+        @NonFinal
+        @Getter
+        @Setter
+        Map<Coord2D, Integer> openCells;
+        @NonFinal
+        @Setter
+        @Getter
+        int position = 0;
+        @NonFinal
+        @Setter
+        @Getter
+        int endPosition = 0;
 
         public void findImportantSpots() {
             this.startingPoint = findSpot('@');
@@ -58,29 +84,30 @@ public class IcyExpanse extends AoCDay {
             this.endingPoint = findSpot('S');
         }
 
-        public void reverseBFS() {
-            distanceToShelter = new int[grid.length][grid[0].length];
-            for (int[] row : distanceToShelter) {
-                Arrays.fill(row, Integer.MAX_VALUE/8);
-            }
-            if (endingPoint == null) {
-                return;
-            }
-            ArrayDeque<smallRegionBFS> queue = new ArrayDeque<>(500);
-            smallRegionBFS start = new smallRegionBFS(endingPoint, 0);
-            queue.add(start);
-            Set<Coord2D> visited = new HashSet<>();
-            while (!queue.isEmpty()) {
-                smallRegionBFS current = queue.poll();
-                if(visited.contains(current.getCurrent())) {
-                    continue;
+        public void precomputeMoves() {
+            openCells = new HashMap<>();
+            cellCount = 0;
+            for(int i = 0; i < grid.length; i++) {
+                for (int j = 0; j < grid[0].length; j++) {
+                    if (grid[i][j] != '#') {
+                        if (grid[i][j] == '@') {
+                            position = cellCount;
+                        } else if (grid[i][j] == 'S') {
+                            endPosition = cellCount;
+                        }
+                        openCells.put(new Coord2D(i,j), cellCount++);
+                    }
                 }
-                visited.add(current.getCurrent());
-                Coord2D point = current.getCurrent();
-                distanceToShelter[point.x][point.y] = current.steps;
-                List<Coord2D> nextSteps = nextSteps(current.getCurrent());
-                for(Coord2D step : nextSteps) {
-                    queue.add(new smallRegionBFS(step, current.steps + 1));
+            }
+            precomputeMoves = new int[4][openCells.size()];
+            for(Map.Entry<Coord2D, Integer> cell: openCells.entrySet()) {
+                for (Map.Entry<Coord2D, Integer> dir : DIRECTION_HASH.entrySet()) {
+                    Coord2D nextSpot = cell.getKey().add(dir.getKey());
+                    if (openCells.containsKey(nextSpot)) {
+                        precomputeMoves[dir.getValue()][cell.getValue()] = openCells.get(nextSpot);
+                    } else {
+                        precomputeMoves[dir.getValue()][cell.getValue()] = cell.getValue();
+                    }
                 }
             }
         }
@@ -91,43 +118,39 @@ public class IcyExpanse extends AoCDay {
         }
 
         public Integer part1Solve() {
-            Set<Coord2D> visited = new HashSet<>();
+            Set<Integer> visited = new HashSet<>();
             PriorityQueue<smallRegionBFS> pq = new PriorityQueue<>(500, (a,b) -> a.steps - b.steps);
-            pq.add(new smallRegionBFS(startingPoint, 0));
+            pq.add(new smallRegionBFS(position, 0));
             while (!pq.isEmpty()) {
                 smallRegionBFS current = pq.poll();
                 if (visited.contains(current.getCurrent())) {
                     continue;
                 }
-                if (current.getCurrent().equals(endingPoint)) {
+                if (current.getCurrent() == endPosition) {
                     return current.getSteps();
                 }
                 visited.add(current.getCurrent());
-                List<Coord2D> nextSteps = nextSteps(current.getCurrent());
-                for(Coord2D step : nextSteps) {
+                int[] nextSteps = nextSteps(current.getCurrent());
+                for(int step : nextSteps) {
+                    if (visited.contains(step)) {
+                        continue;
+                    }
                     pq.add(new smallRegionBFS(step, current.steps + 1));
                 }
             }
             return 0;
         }
 
-        List<Coord2D> nextSteps(Coord2D current) {
-            return NEIGHBORS.stream().map(n -> current.add(n))
-                    .filter(n -> grid[n.x][n.y] != '#')
-                    .collect(Collectors.toList());
-        }
-
-        Map<Character, Coord2D> part2Steps() {
-            Map<Character, Coord2D> nextSteps = new HashMap<>();
-            for(Map.Entry<Character, Coord2D> entry : NEIGHBORS_MOVE.entrySet()) {
-                Coord2D nextStep = entry.getValue().add(currentPoint);
-                if (grid[nextStep.x][nextStep.y] != '#') {
-                    nextSteps.put(entry.getKey(), nextStep);
-                } else {
-                    nextSteps.put(entry.getKey(), currentPoint);
-                }
+        int[] nextSteps(int position) {
+            int nextSteps[] = new int[4];
+            for (Map.Entry<Coord2D, Integer> step : DIRECTION_HASH.entrySet()) {
+                nextSteps[step.getValue()] = precomputeMoves[step.getValue()][position];
             }
             return nextSteps;
+        }
+
+        int nextPosition(Coord2D dir) {
+            return precomputeMoves[DIRECTION_HASH.get(dir)][position];
         }
 
         Coord2D findSpot(char mark) {
@@ -147,21 +170,12 @@ public class IcyExpanse extends AoCDay {
                 currentPoint = nextSpot;
             }
         }
-
-        public boolean inShelter() {
-            return currentPoint.equals(endingPoint);
-        }
-
-        public int manhattanDistanceToShelter() {
-            return currentPoint.manhattanDistance(endingPoint);
-        }
     }
 
     @Value
     @RequiredArgsConstructor
     public static class Part2State {
-        List<Coord2D> currentLocations;
-        List<Coord2D> endingLocations;
+        long positionKey;
         int steps;
         int maxStepsToEnd;
     }
@@ -178,17 +192,17 @@ public class IcyExpanse extends AoCDay {
             smallRegions = new ArrayList<>();
             List<Integer> columnSplits = columnSplits();
             for(int x = 0; x < columnSplits.size()-1; x++) {
-                int width = (columnSplits.get(x+1) - columnSplits.get(x))+1;
+                int width = (columnSplits.get(x + 1) - columnSplits.get(x)) + 1;
                 char[][] newGrid = new char[grid.length][width];
-                for(int i = 0; i < grid.length; i++) {
-                    for (int j = columnSplits.get(x); j <= columnSplits.get(x+1); j++) {
-                        newGrid[i][j- columnSplits.get(x)] = grid[i][j];
+                for (int i = 0; i < grid.length; i++) {
+                    for (int j = columnSplits.get(x); j <= columnSplits.get(x + 1); j++) {
+                        newGrid[i][j - columnSplits.get(x)] = grid[i][j];
                     }
                 }
                 smallRegions.add(new smallRegion(newGrid));
-                smallRegions.forEach(smallRegion::findImportantSpots);
-                smallRegions.forEach(smallRegion::reverseBFS);
             }
+            smallRegions.forEach(smallRegion::findImportantSpots);
+            smallRegions.forEach(smallRegion::precomputeMoves);
         }
 
         //In this scenario, all of the robots are independent because # goes all of the way down.
@@ -214,59 +228,149 @@ public class IcyExpanse extends AoCDay {
             return splits;
         }
 
+        public static int[] pairDistances(smallRegion ra, smallRegion rb) {
+            int cellsA = ra.cellCount;
+            int cellsB = rb.cellCount;
+            int n = cellsA * cellsB;
+
+            int[] head = new int[n];
+            int[] next = new int[4 * n];
+            Arrays.fill(head, -1);
+            for(int a = 0; a < cellsA; a++) {
+                for(int b = 0; b < cellsB; b++) {
+                    for (int m = 0; m < 4; m++) {
+                        int edge = 4 * (a * cellsB + b) + m;
+                        int to = ra.precomputeMoves[m][a] * cellsB + rb.precomputeMoves[m][b];
+                        next[edge] = head[to];
+                        head[to] = edge;
+                    }
+                }
+            }
+
+            int[] dist = new int[n];
+            Arrays.fill(dist, Integer.MAX_VALUE / 8);
+            int[] queue = new int[n];
+            int read = 0, write = 0;
+            int end = ra.endPosition * cellsB + rb.endPosition;
+            dist[end] = 0;
+            queue[write++] = end;
+            while(read < write) {
+                int to = queue[read++];
+                for(int edge = head[to]; edge != -1; edge = next[edge]) {
+                    int from = edge / 4;
+                    if (dist[from] == Integer.MAX_VALUE / 8) {
+                        dist[from] = dist[to] + 1;
+                        queue[write++] = from;
+                    }
+                }
+            }
+            return dist;
+        }
+
+        public long createKey(int[] position) {
+            long key = 0L;
+            int i = 0;
+            for (smallRegion smallRegion : smallRegions) {
+                key = key * smallRegion.cellCount + position[i];
+                i++;
+            }
+            return key;
+        }
+
+        public long endPositionKey() {
+            long key = 0L;
+            for (smallRegion smallRegion : smallRegions) {
+                key = key * smallRegion.cellCount + smallRegion.endPosition;
+            }
+            return key;
+        }
+
+        public int[] unpackKey(long key) {
+            int smallRegionCount = smallRegions.size();
+            Long tempKey = key;
+            int[] unpackPosition = new int[smallRegionCount];
+            for (int j = smallRegionCount - 1; j >= 0; j--) {
+                unpackPosition[j] = Math.toIntExact(tempKey % smallRegions.get(j).cellCount);
+                tempKey = tempKey / smallRegions.get(j).cellCount;
+            }
+            return unpackPosition;
+        }
+
         public Long solutionPart2() {
-            Set<List<Coord2D>> visited = new HashSet<>();
+            Set<Long> visited = new HashSet<>();
+            int[][][] pairDist = new int[smallRegions.size()][smallRegions.size()][];
+            for (int i = 0; i < smallRegions.size(); i++) {
+                for (int j = i + 1; j < smallRegions.size(); j++) {
+                    pairDist[i][j] = pairDistances(smallRegions.get(i), smallRegions.get(j));
+                }
+            }
+
             PriorityQueue<Part2State> pq = new PriorityQueue<>(500, (a,b) -> {
-                int aScore = a.maxStepsToEnd + a.steps;
-                int bScore = b.maxStepsToEnd + b.steps;
+                long aScore = a.maxStepsToEnd + a.steps;
+                long bScore = b.maxStepsToEnd + b.steps;
                 if (aScore < bScore) {
                     return -1;
                 } else if (aScore > bScore) {
                     return 1;
                 } else {
-                    return Integer.compare(a.maxStepsToEnd, b.maxStepsToEnd);
+                    return Long.compare(a.maxStepsToEnd, b.maxStepsToEnd);
                 }
             });
             smallRegions.stream().forEach(sr -> sr.resetRobot(new ArrayList<>()));
-            List<Coord2D> startingLocations = smallRegions.stream().map(smallRegion::getCurrentPoint).toList();
-            List<Coord2D> endingLocations = smallRegions.stream().map(smallRegion::getEndingPoint).toList();
-            int maxStepsToEnd = smallRegions.stream()
-                    .map(sr -> sr.getDistanceToShelter()[sr.currentPoint.x][sr.currentPoint.y])
-                    .max(Comparator.naturalOrder()).orElse(Integer.MAX_VALUE/8);
-            Part2State state = new Part2State(startingLocations, endingLocations, 0, maxStepsToEnd);
+            int[] currentPosition = new int[smallRegions.size()];
+            for (int i = 0; i < smallRegions.size(); i++) {
+                currentPosition[i] = smallRegions.get(i).position;
+            }
+            long currentKey = createKey(currentPosition);
+            long endPositionKey = endPositionKey();
+            int score = 0;
+            for (int i = 0; i < smallRegions.size(); i++) {
+                for (int j = i + 1; j < smallRegions.size(); j++) {
+                    int cellsB = smallRegions.get(j).cellCount;
+                    score = Math.max(score, pairDist[i][j][smallRegions.get(i).position * cellsB + smallRegions.get(j).position]);
+                }
+            }
+
+            Part2State state = new Part2State(currentKey, 0, score);
             pq.add(state);
             int maxSteps = 0;
             while (!pq.isEmpty()) {
                 Part2State current = pq.poll();
                 maxSteps = Integer.max(maxSteps, current.getSteps());
-                for (int i = 0; i < smallRegions.size(); i++) {
-                    smallRegions.get(i).setCurrentPoint(current.getCurrentLocations().get(i));
-                }
-                if (smallRegions.stream().allMatch(smallRegion::inShelter)) {
+                if (current.positionKey == endPositionKey) {
                     return (long) current.getSteps();
                 }
-                if (visited.contains(current.getCurrentLocations())) {
+                if (visited.contains(current.positionKey)) {
                     continue;
                 }
-                visited.add(current.getCurrentLocations());
-                List<Map<Character, Coord2D>> nextSteps = smallRegions.stream().map(smallRegion::part2Steps).toList();
-                Map<Character, List<Coord2D>> orderedNextsteps = new HashMap<>();
-                for(Character c : List.of('U', 'D', 'L', 'R')) {
-                    orderedNextsteps.put(c, nextSteps.stream().map(ns -> ns.get(c)).toList());
+                visited.add(current.positionKey);
+                int[] currentPositions = unpackKey(current.positionKey);
+                for (int i = 0; i < smallRegions.size(); i++) {
+                    smallRegions.get(i).position = currentPositions[i];
                 }
-                for(Map.Entry<Character, List<Coord2D>> entry : orderedNextsteps.entrySet()) {
-                    if (visited.contains(entry.getValue())) {
+                long[] nextPositions = new long[4];
+                int[] nextScore = new int[4];
+
+                for (Coord2D dir : DIRECTION_HASH.keySet()) {
+                    int dirInt = DIRECTION_HASH.get(dir);
+                    int[] nextSRPosition = new int[smallRegions.size()];
+                    nextScore[dirInt] = Integer.MIN_VALUE;
+
+                    for (int i = 0; i < smallRegions.size(); i++) {
+                        nextSRPosition[i] = smallRegions.get(i).nextPosition(dir);
+                        for (int j = i + 1; j < smallRegions.size(); j++) {
+                            int cellsB = smallRegions.get(j).cellCount;
+                            nextScore[dirInt] = Math.max(nextScore[dirInt], pairDist[i][j][smallRegions.get(i).nextPosition(dir) * cellsB + smallRegions.get(j).nextPosition(dir)]);
+                        }
+                    }
+                    nextPositions[DIRECTION_HASH.get(dir)] = createKey(nextSRPosition);
+                }
+                for(int i = 0; i < nextPositions.length; i++) {
+                    if (visited.contains(nextPositions[i])) {
                         continue;
                     }
-                    List<Coord2D> nextLocations = entry.getValue();
-                    int nextMaxSteps = 0;
-                    for (int i = 0; i < nextLocations.size(); i++) {
-                        Coord2D pos = nextLocations.get(i);
-                        int d = smallRegions.get(i).getDistanceToShelter()[pos.x][pos.y];
-                        nextMaxSteps = Math.max(nextMaxSteps, d);
-                    }
-                    Part2State newState = new Part2State(entry.getValue(), current.getCurrentLocations(), current.getSteps() + 1, nextMaxSteps);
-                    pq.add(newState);
+                    Part2State nextState = new Part2State(nextPositions[i], current.steps + 1, nextScore[i]);
+                    pq.add(nextState);
                 }
             }
             return 0L;
