@@ -52,6 +52,7 @@ public class Reactor extends AoCDay {
         part2Answer = solutionPart2(values);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     public Map<String, List<String>> parseLines(List<String> lines) {
@@ -123,5 +124,40 @@ public class Reactor extends AoCDay {
         }
         memoizationCache.put(key, total_paths);
         return total_paths;
+    }
+
+    void documentation() {
+        puzzleName = "Reactor";
+        difficultLevel = "4 out of 10";
+        inputDescription = "lines with a device and the devices that it is connected to";
+        skills = List.of("Graphs", "Depth first search", "Memoization");
+        setup = """
+## Parsing
+Each line is `device: output output ...`. This is turned into a map from the device to the list of its outputs.
+
+## General approach to both parts
+Count the paths from a starting device to `out`. Both parts use the same depth first search with memoization. The number of paths
+from a device is the sum of the paths from each of its outputs.
+""";
+        part1Solution = """
+For part 1, count the paths from `you` to `out`. There are no devices that have to be visited.
+
+I first solved this with a breadth first search that kept every path. That method is still in the code as `solutionPart1BFS`.
+""";
+        part2Solution = """
+For part 2, count the paths from `svr` to `out` that go through both `fft` and `dac`. There are over 401 trillion paths, so
+memoization is needed.
+
+The key for the cache is the device and which of the required devices have been visited. Only `fft` and `dac` are
+kept in the visited set. If every device was kept, almost every key would be different and the cache wouldn't help.
+
+```java
+                if (mustIncludeNodes.contains(neighbor)) {
+                    newVisitedNode.add(neighbor);
+                }
+```
+
+When we get to `out`, the path only counts if both of the required devices were visited.
+""";
     }
 }

@@ -1,28 +1,20 @@
 package com.dwelguisz.year2025;
 
 import com.dwelguisz.base.AoCDay;
-import org.apache.commons.lang3.tuple.Pair;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-
-import com.microsoft.z3.*;
 
 public class Factory extends AoCDay {
     public class FactoryMachines {
         String finalState;
         List<List<Integer>> buttons;
         List<Integer> joltageRequirements;
+        int[] buttonXORs;
+        int finalBitMask;
 
         public FactoryMachines(
                 String finalState,
@@ -31,99 +23,89 @@ public class Factory extends AoCDay {
             this.finalState = finalState;
             this.buttons = buttons;
             this.joltageRequirements = joltageRequirements;
+            createButtonXORs();
+            createFinalBitMask();
         }
 
-        public Set<Pair<String,Integer>> nextState(String currentState, int count, Set<String> seen) {
-            Set<Pair<String,Integer>> nextStates = new HashSet<>();
-            Integer nextCount = count+1;
+        void createButtonXORs() {
+            buttonXORs = new int[buttons.size()];
+            Arrays.fill(buttonXORs, 0);
+            int i = 0;
             for(List<Integer> button : buttons) {
-                String nextState = currentState;
-                char[] chars = nextState.toCharArray();
-                for(Integer circuit : button) {
-                    chars[circuit] = (chars[circuit] == '.') ? '#' : '.';
+                buttonXORs[i] = 0;
+                for (Integer b : button) {
+                    buttonXORs[i] |= 1 << b;
                 }
-                Pair<String,Integer> pair = Pair.of(new String(chars), nextCount);
-                if (!seen.contains(pair.getLeft())) {
-                    nextStates.add(pair);
-                }
+                i++;
             }
-            return nextStates;
+        }
+
+        void createFinalBitMask() {
+            finalBitMask = 0;
+            for (int i = 0; i < finalState.length(); i++) {
+                if (finalState.charAt(i) == '#') finalBitMask |= 1 << i;
+            }
         }
 
         public int solve() {
-            String initialState = ".".repeat(finalState.length());
-            PriorityQueue<Pair<String,Integer>> queue = new PriorityQueue<>(100, Comparator.comparingInt(Pair::getRight));
-            queue.add(Pair.of(initialState,0));
-            Set<String> seen = new HashSet<>();
-            seen.add(initialState);
-            while(!queue.isEmpty()) {
-                Pair<String,Integer> pair = queue.poll();
-                seen.add(pair.getLeft());
-                if (pair.getLeft().equals(finalState)) {
-                    return pair.getRight();
+            int best = Integer.MAX_VALUE;
+            for (int combo = 0; combo < (1 << buttonXORs.length); combo++) {
+                int lights = 0;
+                for (int b = 0; b < buttonXORs.length; b++) {
+                    if ((combo & (1 << b)) != 0) lights ^= buttonXORs[b];
                 }
-                Set<Pair<String,Integer>> nextStates = nextState(pair.getLeft(), pair.getRight(), seen);
-                queue.addAll(nextStates);
+                if (lights == finalBitMask) best = Math.min(best, Integer.bitCount(combo));
             }
-            return -10000000;
+            if (best == Integer.MAX_VALUE) throw new IllegalStateException("No combinations works for " + finalState);
+            return best;
         }
 
+        static final int IMPOSSIBLE = 1_000_000;
+        List<List<Integer>> combosByPattern;
+        int[][] added;
+
         public int solvePart2() {
-            Context ctx = new Context();
-            Optimize opt = ctx.mkOptimize();
-            IntExpr presses = ctx.mkIntConst("presses");
+            int counters = joltageRequirements.size();
+            combosByPattern = new ArrayList<>();
+            for (int i = 0; i < (1 << counters); i++) {
+                combosByPattern.add(new ArrayList<>());
+            }
+            added = new int[1 << buttonXORs.length][counters];
+            for (int combo = 0; combo < added.length; combo++) {
+                int pattern = 0;
+                for (int b = 0; b < buttonXORs.length; b++) {
+                    if ((combo & (1 << b)) == 0) continue;
+                    pattern ^= buttonXORs[b];
+                    for (int c: buttons.get(b)) added[combo][c]++;
+                }
+                combosByPattern.get(pattern).add(combo);
+            }
+            return fewestPresses(joltageRequirements.stream().mapToInt(Integer::intValue).toArray());
+        }
 
-            IntExpr[] buttonVars = IntStream.range(0, buttons.size())
-                    .mapToObj(i -> ctx.mkIntConst("button" + i))
-                    .toArray(IntExpr[]::new);
+        int fewestPresses(int[] need) {
+            int odd = 0;
+            boolean done = true;
+            for (int c = 0; c < need.length; c++) {
+                if (need[c] % 2 == 1) odd |= 1 << c;
+                if (need[c] != 0) done = false;
+            }
+            if (done) return 0;
 
-            Map<Integer, List<IntExpr>> countersToButtons = new HashMap<>();
-
-            for (int i = 0; i < buttons.size(); i++) {
-                IntExpr buttonVar = buttonVars[i];
-                for (int flip : buttons.get(i)) {
-                    countersToButtons.computeIfAbsent(flip, k -> new ArrayList<>()).add(buttonVar);
+            int best = IMPOSSIBLE;
+            for(int combo : combosByPattern.get(odd)) {
+                int[] half = new int[need.length];
+                boolean fits = true;
+                for (int c = 0; c < need.length && fits; c++) {
+                    int left = need[c] - added[combo][c];
+                    fits = left >= 0;
+                    half[c] = left/2;
+                }
+                if (fits) {
+                    best = Math.min(best, Integer.bitCount(combo) + 2 * fewestPresses(half));
                 }
             }
-
-            for (Map.Entry<Integer, List<IntExpr>> entry : countersToButtons.entrySet()) {
-                int counterIndex = entry.getKey();
-                List<IntExpr> counterButtons = entry.getValue();
-
-                IntExpr targetValue = ctx.mkInt(joltageRequirements.get(counterIndex));
-
-                IntExpr[] buttonPressesArray = counterButtons.toArray(new IntExpr[0]);
-
-                IntExpr sumOfButtonPresses = (IntExpr) ctx.mkAdd(buttonPressesArray);
-
-                BoolExpr equation = ctx.mkEq(targetValue, sumOfButtonPresses);
-                opt.Add(equation);
-            }
-
-            IntExpr zero = ctx.mkInt(0);
-            for (IntExpr buttonVar : buttonVars) {
-                BoolExpr nonNegative = ctx.mkGe(buttonVar, zero);
-                opt.Add(nonNegative);
-            }
-
-            IntExpr sumOfAllButtonVars = (IntExpr) ctx.mkAdd(buttonVars);
-            BoolExpr totalPressesEq = ctx.mkEq(presses, sumOfAllButtonVars);
-            opt.Add(totalPressesEq);
-
-            opt.MkMinimize(presses);
-
-            Status status = opt.Check();
-
-            if (status == Status.SATISFIABLE) {
-                Model model = opt.getModel();
-                IntNum outputValue = (IntNum) model.evaluate(presses, false);
-                return outputValue.getInt();
-            } else if (status == Status.UNSATISFIABLE) {
-                System.out.println("Problem is UNSATISFIABLE (no solution exists).");
-            } else {
-                System.out.println("Optimization could not be determined (" + status + ").");
-            }
-            return -1000000;
+            return best;
         }
     }
 
@@ -137,6 +119,7 @@ public class Factory extends AoCDay {
         part2Answer = solutionPart2(factories);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     public List<FactoryMachines> parseLines(List<String> lines) {
@@ -167,4 +150,57 @@ public class Factory extends AoCDay {
         return factories.stream().map(FactoryMachines::solvePart2).reduce(0, Integer::sum);
     }
 
+    void documentation() {
+        puzzleName = "Factory";
+        difficultLevel = "8 out of 10";
+        inputDescription = "lines with the lights `[.##.]`, the buttons `(1,3)` and the joltage requirements `{3,5,4,7}` for each machine";
+        skills = List.of("Bitmasks", "XOR", "Recursion");
+        setup = """
+## Parsing
+Each line is one machine. The lights are between `[` and `]`, each button is in `(` and `)`, and the joltage requirements are between `{` and `}`.
+
+## General approach to both parts
+Find the fewest button presses for each machine and add them up. The lights and the buttons are turned into bitmasks,
+where each bit is a light. Pressing a button is an XOR.
+""";
+        part1Solution = """
+For part 1, the buttons turn lights on and off, and we need to match the picture of the lights.
+
+### My original solution
+Search from all of the lights off, using a priority queue ordered by the number of presses. The lights were kept as a string.
+This took 1621 ms.
+
+### What Claude helped with
+Pressing a button twice does nothing, so each button is pressed 0 or 1 times. Claude suggested trying every combination
+of buttons, where each combination is a number and each bit is a button.
+
+```java
+                if (lights == finalBitMask) best = Math.min(best, Integer.bitCount(combo));
+```
+
+It now runs in about 8 ms.
+""";
+        part2Solution = """
+For part 2, each press adds 1 to the counters for that button, and the counters have to match the joltage requirements.
+
+### My original solution
+Each counter is an equation, so I used Z3 to find the smallest number of presses. This took 1618 ms.
+
+### What Claude helped with
+Claude suggested using part 1 again. Look at which counters need an odd number:
+
+1. The buttons that are pressed an odd number of times have to match the odd counters. This is the same as matching the lights in part 1.
+2. Try each combination that matches. Press each of those buttons once and subtract it from the counters.
+3. All of the counters are now even, and every button has an even number of presses left. Cut everything in half and solve the smaller problem.
+
+```java
+                    best = Math.min(best, Integer.bitCount(combo) + 2 * fewestPresses(half));
+```
+
+The numbers are cut in half each time, so it doesn't take many steps to get to 0. The combinations are grouped by
+the lights that they match, so they are only calculated once for each machine.
+
+It now runs in about 57 ms and doesn't need Z3.
+""";
+    }
 }

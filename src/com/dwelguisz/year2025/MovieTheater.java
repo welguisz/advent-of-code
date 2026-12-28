@@ -25,6 +25,11 @@ public class MovieTheater extends AoCDay {
         part2Answer = solutionPart2(red_tiles);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
+    }
+
+    static long area(Coord2D a, Coord2D b) {
+        return (long) (abs(a.x - b.x) + 1) * (abs(a.y - b.y) + 1);
     }
 
     public List<Coord2D> parseLines(List<String> lines) {
@@ -34,147 +39,106 @@ public class MovieTheater extends AoCDay {
     }
 
     public long solutionPart1(List<Coord2D> tiles) {
-        List<Pair<Coord2D, Coord2D>> pairs = new ArrayList<>();
+        long best = 0L;
         for (int i = 0; i < tiles.size(); i++) {
             for (int j = i+1; j < tiles.size(); j++) {
-                int minX = min(tiles.get(i).x, tiles.get(j).x);
-                int minY = min(tiles.get(i).y, tiles.get(j).y);
-                int maxX = max(tiles.get(i).x, tiles.get(j).x);
-                int maxY = max(tiles.get(i).y, tiles.get(j).y);
-
-                pairs.add(Pair.of(new Coord2D(minX, minY), new Coord2D(maxX, maxY)));
+                Coord2D a = tiles.get(i);
+                Coord2D b = tiles.get(j);
+                best = Math.max(best, area(a,b));
             }
         }
-        Long max = Long.MIN_VALUE;
-        for (Pair<Coord2D, Coord2D> pair : pairs) {
-            int minX = pair.getLeft().x;
-            int minY = pair.getLeft().y;
-            int maxX = pair.getRight().x;
-            int maxY = pair.getRight().y;
-            long lengthA = (maxX - minX) + 1;
-            long lengthB = (maxY - minY) + 1;
-            long area = lengthA * lengthB;
-            if (area > max) {
-                max = area;
-            }
-        }
-        return max;
+        return best;
     }
 
     public long solutionPart2(List<Coord2D> tiles) {
-        List<Pair<Coord2D, Coord2D>> pairs = new ArrayList<>();
+        long best = 0L;
         for (int i = 0; i < tiles.size(); i++) {
             for (int j = i+1; j < tiles.size(); j++) {
-                int minX = min(tiles.get(i).x, tiles.get(j).x);
-                int minY = min(tiles.get(i).y, tiles.get(j).y);
-                int maxX = max(tiles.get(i).x, tiles.get(j).x);
-                int maxY = max(tiles.get(i).y, tiles.get(j).y);
-
-                pairs.add(Pair.of(new Coord2D(minX, minY), new Coord2D(maxX, maxY)));
-            }
-        }
-        Long max = Long.MIN_VALUE;
-        for (Pair<Coord2D, Coord2D> pair : pairs) {
-            int minX = pair.getLeft().x;
-            int minY = pair.getLeft().y;
-            int maxX = pair.getRight().x;
-            int maxY = pair.getRight().y;
-            if (rectangleInPolygon(pair.getLeft(), pair.getRight(), tiles)) {
-                long lengthA = (maxX - minX) + 1;
-                long lengthB = (maxY - minY) + 1;
-                long area = lengthA * lengthB;
-                if (area > max) {
-                    max = area;
+                Coord2D a = tiles.get(i);
+                Coord2D b = tiles.get(j);
+                long area = area(a, b);
+                if (area <= best) continue;
+                Coord2D topLeft = new Coord2D(min(a.x, b.x), min(a.y, b.y));
+                Coord2D bottomRight = new Coord2D(max(a.x, b.x), max(a.y, b.y));
+                if (rectangleInPolygon(topLeft, bottomRight, tiles)) {
+                    best = area;
                 }
             }
-        }
-        return max;
+       }
+        return best;
     }
 
-    boolean isPointOnSegment(Coord2D point, Coord2D start, Coord2D end) {
-        long crossProduct = (long) (end.x - start.x) * (point.y - start.y) - (long) (end.y - start.y) * (point.x - start.x);
-        if (crossProduct != 0) {
-            return false;
+    boolean rectangleInPolygon(Coord2D topLeft, Coord2D bottomRight, List<Coord2D> points) {
+        int size = points.size();
+        for (int i = 0; i < size; i++) {
+            Coord2D p = points.get(i);
+            Coord2D q = points.get((i + 1) % size);
+            if (max(p.x, q.x) > topLeft.x && min(p.x, q.x) < bottomRight.x && max(p.y, q.y) > topLeft.y && min(p.y, q.y) < bottomRight.y) {
+                return false;
+            }
         }
-        if ((point.x < min(start.x,end.x)) ||(point.x > max(start.x,end.x))) {
-            return false;
-        }
-        if ((point.y < min(start.y,end.y)) ||(point.y > max(start.y,end.y))) {
-            return false;
-        }
-        return true;
-    }
-
-    boolean isPointInPolygon(Coord2D point, List<Coord2D> polygon) {
+        Coord2D center = topLeft.add(bottomRight);
         boolean inside = false;
-        for (int i = 0; i < polygon.size(); i++) {
-            int nextI = (i + 1) % polygon.size();
-            Coord2D start = polygon.get(i);
-            Coord2D end = polygon.get(nextI);
-            if (isPointOnSegment(point, start, end)) {
-                return true;
-            }
-            boolean crossHorizontalLine = (start.y > point.y) != (end.y > point.y);
-            if (crossHorizontalLine) {
-                long numerator = (long) (end.x - start.x) * (point.y - start.y);
-                long denominator = (long) (end.y - start.y);
-                long dx = point.x - start.x;
-                if (denominator > 0) {
-                    if (dx * denominator < numerator) {
-                        inside = !inside;
-                    }
-                } else if (denominator < 0) {
-                    if (dx * denominator > numerator) {
-                        inside = !inside;
-                    }
-                }
+        for (int i = 0; i < size; i++) {
+            Coord2D p = points.get(i);
+            Coord2D q = points.get((i + 1) % size);
+            if (p.x == q.x && 2 * p.x > center.x && (2 * p.y > center.y) != (2* q.y > center.y)) {
+                inside = !inside;
             }
         }
         return inside;
     }
 
-    int getOrientation(Coord2D a, Coord2D b, Coord2D c) {
-        long v = ((long) (b.x - a.x) * (c.y - a.y)) - ((long) (b.y - a.y) * (c.x - a.x));
-        if (v > 0) {
-            return 1;
-        } else if (v < 0) {
-            return -1;
-        }
-        return 0;
-    }
+    void documentation() {
+        puzzleName = "Movie Theater";
+        difficultLevel = "6 out of 10";
+        inputDescription = "lines of `x,y` for the location of each red tile";
+        skills = List.of("Geometry", "Point in polygon", "Ray casting");
+        setup = """
+## Parsing
+Each line is turned into a `Coord2D`.
 
+## General approach to both parts
+Choose two red tiles to be the opposite corners of a rectangle and find the largest area. The tiles in the corners are
+included, so 1 is added to each side.
 
-    boolean getSegmentIntersection(Coord2D a1, Coord2D a2, Coord2D b1, Coord2D b2) {
-        int orientation1 = getOrientation(a1, a2, b1);
-        int orientation2 = getOrientation(a1, a2, b2);
-        int orientation3 = getOrientation(b1, b2, a1);
-        int orientation4 = getOrientation(b1, b2, a2);
-        return (((orientation1 * orientation2) < 0) && ((orientation3 * orientation4) < 0));
-    }
+```java
+        return (long) (abs(a.x - b.x) + 1) * (abs(a.y - b.y) + 1);
+```
+""";
+        part1Solution = """
+For part 1, any two red tiles can be used, so check every pair.
 
-    boolean rectangleInPolygon(Coord2D start, Coord2D end, List<Coord2D> points) {
-        List<Coord2D> corners = List.of(new Coord2D(start.x, start.y), new Coord2D(start.x, end.y),
-                new Coord2D(end.x, start.y), new Coord2D(end.x, end.y));
-        for (Coord2D corner : corners) {
-            if (!isPointInPolygon(corner, points)) {
-                return false;
-            }
-        }
-        int size = points.size();
-        List<Pair<Coord2D, Coord2D>> lines = List.of(
-                Pair.of(corners.get(0), corners.get(2)),
-                Pair.of(corners.get(2), corners.get(3)),
-                Pair.of(corners.get(3), corners.get(1)),
-                Pair.of(corners.get(1), corners.get(0))
-        );
-        for(Pair<Coord2D, Coord2D> line : lines) {
-            for (int i = 0; i < size; i++) {
-                int nextI = (i + 1) % size;
-                if (getSegmentIntersection(line.getLeft(), line.getRight(), points.get(i), points.get(nextI))) {
-                    return false;
-                }
-            }
-        }
-        return true;
+### My original solution
+Make a list of every pair and then go through the list to find the largest area. This took 21 ms.
+
+### What Claude helped with
+Calculate the area inside of the loop, so the list of pairs isn't needed. It now takes about 7 ms.
+""";
+        part2Solution = """
+For part 2, the red tiles are connected in order to make a loop. The rectangle has to stay inside of the loop.
+
+### My original solution
+For every pair, check that the corners are inside of the polygon and that the sides of the rectangle don't cross the sides
+of the polygon. Then calculate the area. This took 343 ms.
+
+### What Claude helped with
+Claude suggested two changes:
+
+* **Check the area first.** If the area is not larger than the best one so far, skip the pair. Most pairs never need the polygon check.
+* **Use a simpler check.** All of the sides are horizontal or vertical. The rectangle is inside of the loop if no side of the
+  loop goes through the inside of the rectangle and the center of the rectangle is inside of the loop.
+
+```java
+            if (area <= best) continue;
+```
+
+The center is found with ray casting. Everything is doubled, so the center doesn't need a fraction.
+
+Claude also found a hidden bug in my original check. It could accept a rectangle that covers a U-shaped notch in the loop. It didn't change
+the answer for my input, but it could be wrong for other shapes.
+
+It now runs in about 44 ms.
+""";
     }
 }

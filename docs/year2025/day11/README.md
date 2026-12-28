@@ -1,25 +1,51 @@
-# Day 11 Not yet implemented
+# Day 11 Reactor
 
 [Back to Top README file](../../../README.md)
 
 ## Overview
 
 * [Puzzle Prompt](https://adventofcode.com/2025/day/11)
-* Difficult Level: null
-* [Input](https://adventofcode.com/2025/day/11/input): null
-* Skills/Knowledge: 
+* Difficult Level: 4 out of 10
+* [Input](https://adventofcode.com/2025/day/11/input): lines with a device and the devices that it is connected to
+* Skills/Knowledge: Graphs, Depth first search, Memoization
+
+## Setup
+
+## Parsing
+Each line is `device: output output ...`. This is turned into a map from the device to the list of its outputs.
+
+## General approach to both parts
+Count the paths from a starting device to `out`. Both parts use the same depth first search with memoization. The number of paths
+from a device is the sum of the paths from each of its outputs.
+
 
 ## Part 1 Solution:
 
-null
+For part 1, count the paths from `you` to `out`. There are no devices that have to be visited.
+
+I first solved this with a breadth first search that kept every path. That method is still in the code as `solutionPart1BFS`.
+
 
 ## Part 2 Solution:
 
-null
+For part 2, count the paths from `svr` to `out` that go through both `fft` and `dac`. There are over 401 trillion paths, so
+memoization is needed.
+
+The key for the cache is the device and which of the required devices have been visited. Only `fft` and `dac` are
+kept in the visited set. If every device was kept, almost every key would be different and the cache wouldn't help.
+
+```java
+                if (mustIncludeNodes.contains(neighbor)) {
+                    newVisitedNode.add(neighbor);
+                }
+```
+
+When we get to `out`, the path only counts if both of the required devices were visited.
+
 
 ## Times
 
-* Parsing: 13 ms
+* Parsing: 2 ms
 * Part 1 Solve time: 1 ms
 * Part 2 Solve time: 4 ms
 

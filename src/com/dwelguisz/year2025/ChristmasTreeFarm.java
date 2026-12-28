@@ -22,6 +22,7 @@ public class ChristmasTreeFarm extends AoCDay {
         part2Answer = solutionPart2();
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     public List<Pair<Coord2D, List<Integer>>> parseLines(List<String> lines) {
@@ -63,5 +64,36 @@ public class ChristmasTreeFarm extends AoCDay {
     }
     public long solutionPart2() {
         return 0l;
+    }
+
+    void documentation() {
+        puzzleName = "Christmas Tree Farm";
+        difficultLevel = "3 out of 10";
+        inputDescription = "shapes of the presents, and then regions with a size and how many of each present have to fit";
+        skills = List.of("Area calculation", "Looking at the input");
+        setup = """
+## Parsing
+The sections are separated by blank lines. For each shape, we only need the number of `#`. The last section has the regions, where
+each line is `[WIDTH]x[LENGTH]: [QUANTITIES]`.
+""";
+        part1Solution = """
+We need to count the regions that can fit all of their presents. In general, this is a hard packing problem, but two quick
+checks are enough for my input:
+
+1. If the presents have more `#` than the region has spaces, they can't fit.
+2. Every present fits in a 3x3 square. If the region has enough 3x3 squares for all of the presents, they fit without any packing.
+
+```java
+                int most_presents = Math.floorDiv(pair.getLeft().x,  3) * Math.floorDiv(pair.getLeft().y, 3);
+                int total_presents = pair.getRight().stream().reduce(0, Integer::sum);
+                results += (total_presents <= most_presents) ? 1 : 0;
+```
+
+Every region in my input is decided by one of these checks. This won't work for every input. A region
+that is between the two checks is counted as not fitting, but it might fit if the presents are packed together.
+""";
+        part2Solution = """
+There is no puzzle to solve for part 2. It is the last day of the year, so the code just returns 0.
+""";
     }
 }

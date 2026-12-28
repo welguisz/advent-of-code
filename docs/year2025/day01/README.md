@@ -59,7 +59,7 @@ If we are turning left (negative), we negate the values so we don't double count
 
 ## Times
 
-* Parsing: 10 ms
+* Parsing: 12 ms
 * Part 1 Solve time: 0 ms
 * Part 2 Solve time: 1 ms
 

@@ -22,6 +22,7 @@ public class Cafeteria extends AoCDay {
         part2Answer = solutionPart2(freshIngredients);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     List<Pair<Long, Long>> parseLines(List<String> lines) {
@@ -75,5 +76,43 @@ public class Cafeteria extends AoCDay {
             }
         }
         return finalIngredients.stream().map(i -> (i.getRight() - i.getLeft()) + 1).reduce(0L, Long::sum);
+    }
+
+    void documentation() {
+        puzzleName = "Cafeteria";
+        difficultLevel = "2 out of 10";
+        inputDescription = "ranges of fresh ingredient IDs, a blank line, and then a list of ingredient IDs";
+        skills = List.of("Merging intervals", "Sorting", "Stack");
+        setup = """
+## Parsing
+The lines before the blank line are ranges and become pairs of longs. The lines after it are the ingredient IDs.
+
+## General approach to both parts
+An ingredient is fresh if its ID is in at least one of the ranges. Both ends of a range are included and ranges can overlap.
+""";
+        part1Solution = """
+For part 1, count the ingredients that are in at least one range. For each ingredient, go through the ranges and stop at the
+first one that contains it.
+""";
+        part2Solution = """
+For part 2, count all of the IDs that are fresh. The ranges are too large to list every ID and they overlap, so
+the ranges need to be merged first.
+
+1. Sort the ranges by where they start.
+2. Compare the next range with the last merged range, which is on the top of the stack.
+3. If the next range starts before the last one ends, combine them. If not, push it as a new range.
+
+```java
+            if (a <= y) {
+                finalIngredients.push(Pair.of(x, Long.max(b, y)));
+            } else {
+                finalIngredients.push(pair);
+                finalIngredients.push(next);
+            }
+```
+
+The `Long.max` is needed because one range can be completely inside of another one. The answer is the sum of
+`end - start + 1` for the merged ranges.
+""";
     }
 }
