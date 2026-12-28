@@ -23,8 +23,6 @@ import java.util.stream.Stream;
 import static java.lang.Integer.parseInt;
 
 public class AoCDay {
-    private static String SESSION_ID = "53616c7465645f5fc2d415e9fd5facbee2c017f6e6a962da68d9bad559c6ec79f4a4e63217c0a6ee8eeb7d2cfd7699f0b3b399f756ef412cf6c5a916596b135c";
-
     private static String DOCS_DIRECTORY = "/Users/davidwelguisz/coding/advent-of-code/docs/";
 
     private static Coord2D MIN_PUZZLE = new Coord2D(2015, 1);
