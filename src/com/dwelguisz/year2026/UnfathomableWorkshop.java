@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class UnfathomableWorkshop extends AoCDay {
-
+    Map<Character, WorkshopRoom> rooms;
     @Value
     public static class WorkshopRoom {
         Character name;
@@ -121,10 +121,11 @@ public class UnfathomableWorkshop extends AoCDay {
         part2Answer = solutionPart2();
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     Map<Character, WorkshopRoom> parseLines(List<String> lines) {
-        Map<Character, WorkshopRoom> rooms = new HashMap<>();
+        rooms = new HashMap<>();
         Pattern roomPattern = Pattern.compile("Room \\\"([A-Za-z0-9])\\\"");
         List<String> chunks = Arrays.stream(lines.stream().collect(Collectors.joining("\n")).split("\n\n\n")).toList();
         for(String chunk : chunks) {
@@ -147,362 +148,219 @@ public class UnfathomableWorkshop extends AoCDay {
     public static Character TOP_LEVEL_ROOM = 'T';
     public static Coord2D INITIAL_START_LOCATION = new Coord2D(0,-1);
 
+    long[][][][] doorCosts;  //[level][room][in] -> cost to each of the 4 doors
+
+    long[] doorCost(char room, int level, int in) {
+        long[] cost = doorCosts[level][room][in];
+        if (cost == null) {
+            cost = (level == 0) ? mundaneCost(room, in) : recursiveCost(room, level, in);
+            doorCosts[level][room][in] = cost;
+        }
+        return cost;
+    }
+
+    static final long NO_PATH = Long.MAX_VALUE / 8;
+    static int[] ROW_STEP = {-1, 1, 0, 0};
+    static int[] COL_STEP = {0, 0, -1, 1};
+
+    long[] walk(char[][] grid, int level, int[] starts) {
+        int n = grid.length;
+        int states = n * n * 4;
+        long[] enter = new long[states];
+        long[] leave = new long[states];
+        Arrays.fill(enter, NO_PATH);
+        Arrays.fill(leave, NO_PATH);
+        PriorityQueue<Long> queue = new PriorityQueue<>();
+        for (int start : starts) {
+            enter[start] = 0;
+            queue.add((long) start);
+        }
+        while(!queue.isEmpty()) {
+            long packed = queue.poll();
+            int state = (int) (packed % states);
+            long steps = packed / states;
+            if (steps > enter[state]) continue;
+            int cell = state / 4;
+            int in = state % 4;
+            int row = cell / n;
+            int col = cell % n;
+            long[] cost = doorCost(grid[row][col], level - 1, in);
+            for (int d = 0; d < 4; d++) {
+                if (cost[d] == NO_PATH) continue;
+                long total = steps + cost[d];
+                leave[cell * 4 + d] = Math.min(leave[cell * 4 + d], total);
+                int r = row + ROW_STEP[d];
+                int c = col + COL_STEP[d];
+                if (r < 0 || c < 0 || r >= n || c >= n) continue;
+                int next = (r * n + c) * 4 + (d ^ 1);
+                if (total + 1 < enter[next]) {
+                    enter[next] = total + 1;
+                    queue.add((total + 1) * states + next);
+                }
+            }
+        }
+        return leave;
+    }
+
+    //cost[0] -> up; cost[1] -> down cost[2] -> left; cost[3] -> right
+    //in is the door that comes up. Same as the cost.
+    static int doorCell(int n, int door) {
+        int mid = n / 2;
+        return switch (door) {
+            case 0 -> mid;
+            case 1 -> (n - 1) * n + mid;
+            case 2 -> mid * n;
+            default -> mid * n + n - 1;
+        };
+    }
+    long[] mundaneCost(char roomChar, int in) {
+        WorkshopRoom room = rooms.get(roomChar);
+        char[][] grid = room.getGrid(0);
+        int n = grid.length;
+        int states = n * n * 4;
+        int[] steps_numbers = {-n, n, -1, +1};
+        long[] cost = new long[4];
+        Arrays.fill(cost, NO_PATH);
+        List<Coord2D> starts = switch (in) {
+            case 0 -> room.getTopRowOpenings(0);
+            case 1 -> room.getBottomRowOpenings(0);
+            case 2 -> room.getLeftColumnOpenings(0);
+            case 3 -> room.getRightColumnOpenings(0);
+            default -> throw new IllegalStateException("in is not an allowed number");
+        };
+        PriorityQueue<Long> queue = new PriorityQueue<>();
+        queue.add((long) doorCell(n, in));
+        List<Coord2D> ends = new ArrayList<>();
+        ends.addAll(room.getTopRowOpenings(0));
+        ends.addAll(room.getBottomRowOpenings(0));
+        ends.addAll(room.getLeftColumnOpenings(0));
+        ends.addAll(room.getRightColumnOpenings(0));
+        ends.removeAll(starts);
+        long[] endState = new long[4];
+        Arrays.fill(endState, NO_PATH);
+        for (Coord2D end : ends) {
+            Long state = ((long) end.x * n + end.y);
+            if (room.getTopRowOpenings(0).contains(end)) {
+                endState[0] = state;
+            }
+            if (room.getBottomRowOpenings(0).contains(end)) {
+                endState[1] = state;
+            }
+            if (room.getLeftColumnOpenings(0).contains(end)) {
+                endState[2] = state;
+            }
+            if (room.getRightColumnOpenings(0).contains(end)) {
+                endState[3] = state;
+            }
+        }
+        Set<Integer> visited = new HashSet<>();
+        while (!queue.isEmpty()) {
+            long current = queue.poll();
+            int steps = (int) current / states;
+            int state = (int) current % states;
+            if (visited.contains(state)) {
+                continue;
+            }
+            visited.add(state);
+            for (int i = 0; i < endState.length; i++) {
+                if (endState[i] == state && cost[i] == NO_PATH) {
+                    cost[i] = steps;
+                }
+            }
+            for (int d = 0; d < 4; d++) {
+                int row = state / n + ROW_STEP[d];
+                int col = state % n + COL_STEP[d];
+                if (row < 0 || col < 0 || row >= n || col >= n || grid[row][col] == '#') {
+                    continue;
+                }
+                int next = row * n + col;
+                if (!visited.contains(next)) {
+                    queue.add((long) (steps + 1) * states + next);
+                }
+            }
+        }
+        return cost;
+    }
+
+    long[] recursiveCost(char roomChar, int level, int in) {
+        char[][] grid = rooms.get(roomChar).getRecursive();
+        int n = grid.length;
+        int [] starts = {doorCell(n, in) * 4+ in};
+        long[] leave = walk(grid, level, starts);
+        long[] cost = new long[4];
+        for (int d = 0; d < 4; d++) {
+            cost[d] = (d == in) ? NO_PATH : leave[doorCell(n, d) * 4 + d];
+        }
+        return cost;
+    }
+
     Long solutionPart1(Map<Character, WorkshopRoom> rooms) {
-        MemoizationKey startKey = new MemoizationKey(TOP_LEVEL_ROOM, TOP_LEVEL, INITIAL_START_LOCATION, 'R');
-        List<ExitChildLeaveState> allExits = recursiveLevelWalkAllEntryPoints(rooms, startKey);
-
-        WorkshopRoom topRoom = rooms.get(TOP_LEVEL_ROOM);
-        int lastCol = (topRoom != null && topRoom.getGrid(TOP_LEVEL) != null)
-                ? topRoom.getGrid(TOP_LEVEL)[0].length - 1
-                : -1;
-
-        List<ExitChildLeaveState> filteredExits = allExits.stream()
-                .filter(e -> e.tuple() != null)
-                .filter(e -> Character.valueOf('R').equals(e.tuple().direction())
-                        || (e.tuple().outputCoordinate() != null && e.tuple().outputCoordinate().y == lastCol))
-                .toList();
-        return filteredExits.stream()
-                .mapToLong(ExitChildLeaveState::steps)
-                .min()
-                .orElse(-1L);    }
+        doorCosts = new long[TOP_LEVEL][128][4][];
+        char[][] grid = rooms.get(TOP_LEVEL_ROOM).getRecursive();
+        int n = grid.length;
+        int[] starts = new int[n];
+        for (int r = 0; r < n; r++) {
+            starts[r] = r * n * 4 + 2;
+        }
+        long[] leave = walk(grid, TOP_LEVEL, starts);
+        long best = NO_PATH;
+        for (int r = 0; r < n; r++) {
+            best = Math.min(best, leave[(r*n + n - 1) * 4 + 3]);
+        }
+        return best == NO_PATH ? -1L : best;
+    }
 
     Long solutionPart2() {
         return 0L;
     }
 
+    void documentation() {
+        puzzleName = "Unfathomable Workshop";
+        difficultLevel = "7 out of 10";
+        inputDescription = "36 rooms, each with a grid of room names (recursive) and a maze (mundane)";
+        skills = List.of("Recursion", "Memoization", "Dijkstra", "Breadth First Search");
+        setup = """
+## Parsing
+The rooms are separated by two blank lines. Each room has a name, a recursive grid and a mundane grid.
 
-    //---
-    //--Recursive Level Walk
-    //---
-    //when we walk recursively, we are going to go each spot
-    List<ExitChildLeaveState> recursiveLevelWalkAllEntryPoints(Map<Character, WorkshopRoom> rooms, MemoizationKey key) {
-        if (nextStates.containsKey(key)) {
-            return nextStates.get(key);
+## How the rooms work
+At level 0, a room is a normal maze. At any higher level, every cell in the room is another room that is one level
+lower. We start in room `T` at level 9, enter from the left side, and need the least number of steps to leave from the right side.
+""";
+        part1Solution = """
+### My original solution
+The same rooms show up many times at each level, so I used memoization. If we enter room `T` at level 3 at (0,3), the result is saved.
+The next time we enter room `T` at level 3 at (0,3), we already have the answer.
+
+```java
+    public record MemoizationKey(char room, int level, Coord2D inputCoordinate, char direction) {}
+```
+
+Each saved result was a list of the ways out of the room and the number of steps for each one. This took 132 ms.
+
+### What Claude helped with
+The memoization stayed, but Claude noticed that every room has exactly four doors, one in the middle of each side. So a room at
+a given level is just a small table with the cost from each door to the other doors.
+
+```java
+    long[] doorCost(char room, int level, int in) {
+        long[] cost = doorCosts[level][room][in];
+        if (cost == null) {
+            cost = (level == 0) ? mundaneCost(room, in) : recursiveCost(room, level, in);
+            doorCosts[level][room][in] = cost;
         }
-
-        WorkshopRoom room = rooms.get(key.room);
-        if (room == null) {
-            List<ExitChildLeaveState> empty = List.of();
-            nextStates.put(key, empty);
-            return empty;
-        }
-
-        if (key.level == 0) {
-            List<ExitChildLeaveState> exitStates = mundaneLevelWalk(rooms, key);
-            nextStates.put(key, exitStates);
-            return exitStates;
-        }
-
-        List<Coord2D> startCoordinates = key.inputCoordinate.equals(INITIAL_START_LOCATION)
-                ? room.getLeftColumnOpenings(key.level)
-                : List.of(key.inputCoordinate);
-
-        Map<ExitChildTuple, Long> bestByTuple = new HashMap<>();
-
-        for (Coord2D startCoord : startCoordinates) {
-            MemoizationKey entryKey = new MemoizationKey(
-                    key.room,
-                    key.level,
-                    startCoord,
-                    key.direction
-            );
-            List<ExitChildLeaveState> exits = recursiveLevelWalkOneEntryPoint(rooms, entryKey, true);
-            for (ExitChildLeaveState exit : exits) {
-                if (exit == null || exit.steps() == null || exit.steps() < 0L) {
-                    continue;
-                }
-                bestByTuple.merge(exit.tuple(), exit.steps(), Math::min);
-            }
-        }
-
-        List<ExitChildLeaveState> aggregated = bestByTuple.entrySet().stream()
-                .map(e -> new ExitChildLeaveState(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparingLong(ExitChildLeaveState::steps))
-                .toList();
-
-        nextStates.put(key, aggregated);
-        return aggregated;
+        return cost;
     }
+```
 
+The doors are numbered up, down, left, right, so `d ^ 1` is the opposite door. Leaving a room by the right door means entering the next
+one by the left door. The search looks at about the same number of states as before, but each state is now an `int` instead of
+several objects, and most of the code for the edges of the rooms is gone.
 
-    boolean notInThisRoom(char[][] grid, Coord2D nextLocation) {
-        int topEdge = 0;
-        int bottomEdge = grid.length - 1;
-        int leftEdge = 0;
-        int rightEdge = grid[0].length - 1;
-        return (nextLocation.x < topEdge) || (nextLocation.x > bottomEdge) || (nextLocation.y < leftEdge) || (nextLocation.y > rightEdge);
-    }
-
-    Character directionTraveling(char[][] grid, Coord2D nextLocation) {
-        int topEdge = 0;
-        int bottomEdge = grid.length - 1;
-        int leftEdge = 0;
-        int rightEdge = grid[0].length - 1;
-        if (nextLocation.x < topEdge) {
-            return 'U';
-        }
-        if (nextLocation.x > bottomEdge) {
-            return 'D';
-        }
-        if (nextLocation.y < leftEdge) {
-            return 'L';
-        }
-        if (nextLocation.y > rightEdge) {
-            return 'R';
-        }
-        return null;
-    }
-
-    //What are the exit conditions?
-    //  Exit condition occur when the nextParentState has a location that is off this grid. So, if we are at Coord2d (0,0), if we go up, it will be (-1,0)
-    //  so we need to pop up a level, move that state to the next up location (so if the parent was at (2,2); it will move to (1,2))
-    //  Coord2D (0,0) can also go left, so we need to have that also.
-    List<ExitChildLeaveState> recursiveLevelWalkOneEntryPoint(Map<Character, WorkshopRoom> rooms, MemoizationKey key, boolean initialStart) {
-        WorkshopRoom room = rooms.get(key.room);
-        if (nextStates.containsKey(key)) {
-            return nextStates.get(key);
-        }
-        if (key.level == 0) {
-            List<ExitChildLeaveState> exitStates = mundaneLevelWalk(rooms, key);
-            nextStates.put(key, exitStates);
-            return exitStates;
-        }
-        if (room == null) {
-            List<ExitChildLeaveState> empty = List.of();
-            nextStates.put(key, empty);
-            return empty;
-        }
-        List<ExitChildLeaveState> childLeaveStates = new ArrayList<>();
-        PriorityQueue<ParentState> queue = new PriorityQueue<>(500, Comparator.comparingLong(a -> a.steps));
-        ParentState initialState = new ParentState(
-                key.inputCoordinate,
-                key.inputCoordinate,
-                key.direction,
-                0L
-        );
-        queue.add(initialState);
-
-        Set<ParentState> visited = new HashSet<>();
-        Map<ParentState, Long> bestStepsSeen = new HashMap<>();
-        Map<ExitChildTuple, Long> bestExitSteps = new HashMap<>();
-        char[][] grid = room.getRecursive();
-
-        while (!queue.isEmpty()) {
-            while (!queue.isEmpty()) {
-                ParentState currentState = queue.poll();
-//                Long prevBest = bestStepsSeen.get(currentState);
-//                if (prevBest != null && currentState.steps >= prevBest) {
-//                    continue;
-//                }
-//                bestStepsSeen.put(currentState, currentState.steps);
-
-                Coord2D parentLocation = currentState.currentLocation;
-                char childRoomName = getCharInRoom(grid, parentLocation.x, parentLocation.y);
-                if (childRoomName == '#') {
-                    continue;
-                }
-
-                Character moveDir = (currentState.nextChildDirection != null)
-                        ? currentState.nextChildDirection
-                        : key.direction;
-                MemoizationKey childKey = new MemoizationKey(
-                        childRoomName,
-                        key.level - 1,
-                        currentState.nextChildLocation,
-                        moveDir
-                );
-
-                List<ExitChildLeaveState> childExits = recursiveLevelWalkOneEntryPoint(rooms, childKey, initialStart);
-                for (ExitChildLeaveState childExit : childExits) {
-                    Character exitDir = childExit.tuple().direction();
-                    Coord2D exitDelta = DIRECTION_TO_COORD_MAP.get(exitDir);
-                    if (exitDelta == null) {
-                        continue;
-                    }
-
-                    Coord2D nextLocation = parentLocation.add(exitDelta);
-                    long nextSteps = currentState.steps + childExit.steps();
-
-                    if (notInThisRoom(grid, nextLocation)) {
-                        Coord2D outDelta = nextLocation.add(parentLocation.multiply(-1));
-                        Character outDir = coordToDirection(outDelta);
-                        if (outDir == null) {
-                            outDir = directionTraveling(grid, nextLocation);
-                        }
-                        ExitChildTuple tuple = new ExitChildTuple(nextLocation, outDir);
-                        bestExitSteps.merge(tuple, nextSteps, Math::min);
-                        continue;
-                    }
-
-                    Coord2D stepDelta = nextLocation.add(parentLocation.multiply(-1));
-                    Character stepDir = coordToDirection(stepDelta);
-                    if (stepDir == null) {
-                        continue;
-                    }
-
-                    Coord2D nextChildEntry = mapExitToChildEntry(
-                            rooms.get(getCharInRoom(grid, nextLocation.x, nextLocation.y)),
-                            key.level - 1,
-                            childExit.tuple().outputCoordinate(),
-                            stepDir
-                    );
-                    ParentState nextParent = new ParentState(nextLocation, nextChildEntry, stepDir, nextSteps + 1L);
-                    Long knownBest = bestStepsSeen.get(nextParent);
-                    if (knownBest == null || nextSteps < knownBest) {
-                        queue.add(nextParent);
-                    }
-                }
-            }
-        }
-
-        List<ExitChildLeaveState> deduplicatedExits = bestExitSteps.entrySet().stream()
-                .map(e -> new ExitChildLeaveState(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparingLong(ExitChildLeaveState::steps))
-                .toList();
-
-        nextStates.put(key, deduplicatedExits);
-        return deduplicatedExits;    }
-
-    Coord2D mapExitToChildEntry(WorkshopRoom childRoom,
-                                int childLevel,
-                                Coord2D candidateCoord,
-                                char stepDir) {
-        if (childRoom == null) {
-            return candidateCoord;
-        }
-        char[][] grid = childRoom.getGrid(childLevel);
-        if (grid == null || grid.length == 0 || grid[0].length == 0) {
-            return candidateCoord;
-        }
-
-        int lastRow = grid.length - 1;
-        int lastCol = grid[0].length - 1;
-
-        int row = (candidateCoord != null) ? candidateCoord.x : 0;
-        int col = (candidateCoord != null) ? candidateCoord.y : 0;
-
-        Coord2D clamped = switch (stepDir) {
-            case 'R' -> new Coord2D(clamp(row, 0, lastRow), 0);
-            case 'L' -> new Coord2D(clamp(row, 0, lastRow), lastCol);
-            case 'D' -> new Coord2D(0, clamp(col, 0, lastCol));
-            case 'U' -> new Coord2D(lastRow, clamp(col, 0, lastCol));
-            default -> candidateCoord;
-        };
-
-        if (childLevel == 0 && (clamped == null || getCharInRoom(grid, clamped.x, clamped.y) == '#')) {
-            Coord2D fallback = fallbackEdgeOpening(childRoom, childLevel, stepDir, clamped);
-            if (fallback != null) {
-                return fallback;
-            }
-        }
-        return clamped;
-    }
-
-    private Coord2D fallbackEdgeOpening(WorkshopRoom childRoom,
-                                        int level,
-                                        char stepDir,
-                                        Coord2D clamped) {
-        List<Coord2D> candidates = switch (stepDir) {
-            case 'R' -> childRoom.getLeftColumnOpenings(level);
-            case 'L' -> childRoom.getRightColumnOpenings(level);
-            case 'D' -> childRoom.getTopRowOpenings(level);
-            case 'U' -> childRoom.getBottomRowOpenings(level);
-            default -> List.of();
-        };
-        if (candidates.isEmpty()) {
-            return null;
-        }
-        if (clamped == null) {
-            return candidates.get(0);
-        }
-        // Prefer the opening closest along the shared edge axis (row for L/R, col for U/D)
-        return candidates.stream()
-                .min(Comparator.comparingInt(p ->
-                        (stepDir == 'R' || stepDir == 'L')
-                                ? Math.abs(p.x - clamped.x)
-                                : Math.abs(p.y - clamped.y)))
-                .orElse(candidates.get(0));
-    }
-
-    private int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
-    }
-    //-------
-    //--Mundane Level Maze Walk
-    //-------
-    public record MundaneState(Coord2D location, long steps) {}
-
-    List<ExitChildLeaveState> mundaneLevelWalk(Map<Character, WorkshopRoom> rooms, MemoizationKey key) {
-        WorkshopRoom room = rooms.get(key.room);
-        char[][] grid = room.getGrid(key.level);
-        List<ExitChildLeaveState> exitStates = new ArrayList<>();
-        if (room == null) {
-            return exitStates;
-        }
-        List<Coord2D> startingPoints = switch (key.direction) {
-            case 'D' -> room.getTopRowOpenings(0);
-            case 'U' -> room.getBottomRowOpenings(0);
-            case 'L' -> room.getRightColumnOpenings(0);
-            case 'R' -> room.getLeftColumnOpenings(0);
-            default -> throw new IllegalStateException("Unexpected value: " + key.direction);
-        };
-        List<Coord2D> endingPoints = new ArrayList<>();
-        endingPoints.addAll(room.getTopRowOpenings(0));
-        endingPoints.addAll(room.getBottomRowOpenings(0));
-        endingPoints.addAll(room.getLeftColumnOpenings(0));
-        endingPoints.addAll(room.getRightColumnOpenings(0));
-        endingPoints.remove(key.inputCoordinate());
-        if (startingPoints.isEmpty() || endingPoints.isEmpty()) {
-            return exitStates;
-        }
-        Set<Coord2D> visited = new HashSet<>();
-        PriorityQueue<MundaneState> queue = new PriorityQueue<>(300, Comparator.comparingLong(a -> a.steps));
-        for(Coord2D startPoint : startingPoints) {
-            queue.add(new MundaneState(startPoint, 0));
-        }
-        while (!queue.isEmpty()) {
-            MundaneState state = queue.poll();
-            if (visited.contains(state.location)) {
-                continue;
-            }
-            if (endingPoints.contains(state.location)) {
-                exitStates.add(new ExitChildLeaveState(createMundaneTuple(room, state.location), state.steps));
-                endingPoints.remove(state.location);
-            }
-            visited.add(state.location);
-            List<Coord2D> neighbors = DIRECTION_TO_COORD_MAP.values().stream().map(d -> d.add(state.location))
-                    .filter(p -> !visited.contains(p))
-                    .toList();
-            for (Coord2D neighbor : neighbors) {
-                char value = getCharInRoom(grid, neighbor.x, neighbor.y);
-                if (value != '#') {
-                    queue.add(new MundaneState(neighbor, state.steps + 1));
-                }
-            }
-        }
-        return exitStates.stream().filter(e -> e.steps > 0).collect(Collectors.toList());
-    }
-
-    ExitChildTuple createMundaneTuple(WorkshopRoom room, Coord2D location) {
-        if (room.getTopRowOpenings(0).contains(location)) {
-            return new ExitChildTuple(location, 'U');
-        } else if (room.getBottomRowOpenings(0).contains(location)) {
-            return new ExitChildTuple(location, 'D');
-        } else if (room.getLeftColumnOpenings(0).contains(location)) {
-            return new ExitChildTuple(location, 'L');
-        } else if (room.getRightColumnOpenings(0).contains(location)) {
-            return new ExitChildTuple(location, 'R');
-        }
-        return new ExitChildTuple(location, 'X');
-    }
-
-    // ----
-    // Basic Get grid checker
-    //----
-    Character getCharInRoom(char[][] grid, int x, int y) {
-        if ((x < 0) || (x >= grid.length) || (y < 0) || (y >= grid[0].length)) {
-            return '#';
-        }
-        return grid[x][y];
+It now runs in about 35 ms.
+""";
+        part2Solution = """
+There is no code for part 2. `solutionPart2` only returns 0.
+""";
     }
 }

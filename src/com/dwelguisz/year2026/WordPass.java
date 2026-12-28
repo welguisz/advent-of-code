@@ -21,6 +21,7 @@ public class WordPass extends AoCDay {
         part2Answer = solutionPart2(values);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     public List<String> parseLines(List<String> lines) {
@@ -79,4 +80,47 @@ public class WordPass extends AoCDay {
 
     }
 
+    void documentation() {
+        puzzleName = "Word Pass";
+        difficultLevel = "4 out of 10";
+        inputDescription = "a seed, the start of the password and the length of the password";
+        skills = List.of("Strings", "Triangular numbers", "Working backwards");
+        setup = """
+## Parsing
+There are three lines, and the value that we need is after the `: ` on each one.
+
+## How the string grows
+Start with the seed. On step 1, add 1 character to the end. On step 2, add 2 characters, and so on. The characters added on
+step `n` are the `n` characters starting at position `n`, reversed.
+""";
+        part1Solution = """
+For part 1, build the string until it is long enough and then take the password out of it.
+
+```java
+        while(currentSeed.length() < neededLength) {
+            String tmp = new StringBuilder(currentSeed.substring(currentStep-1, currentStep*2-1)).reverse().toString();
+            currentSeed.append(tmp);
+            currentStep++;
+        }
+```
+""";
+        part2Solution = """
+For part 2, the password starts 100,000,000,000,000 characters later, so the string cannot be built. Instead, work backwards. Every
+character was copied from an earlier position. Keep going back until the position is inside of the seed.
+
+After `n` steps, `1 + 2 + ... + n` characters have been added, which is a triangular number. To find the step that added a
+character, find the first triangular number that covers its position. From there, we know how far into that step it is,
+and undoing the reverse gives the position it was copied from.
+
+```java
+        long triangular_base = target - length;
+        long covering_triangle = triangleReverse(triangular_base);
+        long previous_triangle = (covering_triangle * (covering_triangle-1))/2;
+        long reverse = covering_triangle - (triangular_base -  previous_triangle);
+        return reverse + covering_triangle;
+```
+
+A nice thing about this puzzle is that part 1 can be used as a test case for part 2.
+""";
+    }
 }

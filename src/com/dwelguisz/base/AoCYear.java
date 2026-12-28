@@ -10,6 +10,10 @@ public class AoCYear {
         this.summaries = new String[25];
     }
 
+    protected int numberOfDays() {
+        return 25;
+    }
+
     public void runAllDays() {
         Long startTime = Instant.now().toEpochMilli();
         System.out.println(String.format("|%4s|%25s |%20s |%20s |%20s |%20s |%20s |",
@@ -17,7 +21,7 @@ public class AoCYear {
                 "Part 1 Answer", "Part 2 Answer"));
         System.out.println("|:-----:|:---|---:|---:|---:|---:|---:|");
 
-        for (int i = 1; i <= 25; i++) {
+        for (int i = 1; i <= numberOfDays(); i++) {
             runOneDay(year, i, false);
             getSummary(i);
         }

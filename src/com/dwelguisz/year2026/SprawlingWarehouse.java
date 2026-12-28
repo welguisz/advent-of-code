@@ -20,6 +20,7 @@ public class SprawlingWarehouse extends AoCDay {
         part2Answer = solutionPart2(regions);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     List<String> parseLines(List<String> lines) {
@@ -117,4 +118,39 @@ public class SprawlingWarehouse extends AoCDay {
         return acc;
     }
 
+    void documentation() {
+        puzzleName = "Sprawling Warehouse";
+        difficultLevel = "4 out of 10";
+        inputDescription = "instructions like `acc = acc + 5 if acc < 10` or `acc = 7 - acc`";
+        skills = List.of("Regex", "Intervals", "Working backwards");
+        setup = """
+## General approach to both parts
+There is one value, `acc`. Each instruction either adds a number to it or subtracts it from a number. Some of the instructions only run
+if `acc` is greater than or less than a number.
+""";
+        part1Solution = """
+For part 1, start with 2026 and run the instructions.
+""";
+        part2Solution = """
+For part 2, count how many starting values end at 2026. There are far too many values to try, so work backwards with
+ranges. Start at the last instruction with the range that only has 2026 in it, `[2026, 2027)`. For each instruction, find the
+ranges that `acc` could have been in before it ran.
+
+* `acc + n`: subtract `n` from both ends of the range.
+* `n - acc`: this flips the range, so the ends trade places.
+* With an `if`: on the side where the condition is true, use the reversed ranges. On the other side, the
+  instruction did not run, so keep the ranges as they are. Cut both at the number in the condition.
+
+The ranges are saved as a list of start, end, start, end. At the end, add up the sizes of all of the ranges.
+
+```java
+        for (int i = 1; i < values.length; i+=2) {
+            acc += values[i];
+        }
+        for (int i = 0; i < values.length; i+=2) {
+            acc -= values[i];
+        }
+```
+""";
+    }
 }

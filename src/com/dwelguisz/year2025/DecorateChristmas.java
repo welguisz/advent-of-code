@@ -18,6 +18,12 @@ public class DecorateChristmas extends AoCYear  {
     }
 
     @Override
+    protected int numberOfDays() {
+        return AOC_DAYS.length;
+    }
+
+
+    @Override
     public void runOneDay(int year, int day, boolean printStatements) {
         AoCDay aoCDay = AOC_DAYS[day-1];
         aoCDay.run(printStatements, year, day);

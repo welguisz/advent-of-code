@@ -1,26 +1,52 @@
-# Day 1 Not yet implemented
+# Day 1 Dusty Shed
 
 [Back to Top README file](../../../README.md)
 
 ## Overview
 
 * [Puzzle Prompt](https://adventofcode.com/2026/day/1)
-* Difficult Level: null
-* [Input](https://adventofcode.com/2026/day/1/input): null
-* Skills/Knowledge: 
+* Difficult Level: 1 out of 10
+* [Input](https://adventofcode.com/2026/day/1/input): list of numbers, one per line
+* Skills/Knowledge: Counting, groupingBy, PriorityQueue
+
+## Setup
+
+## Parsing
+Each line is a number, so parsing is just `Long.parseLong` on every line.
+
+## General approach to both parts
+Count how many times each number appears, put the counts in a PriorityQueue, and multiply the
+first three numbers that come out. The only difference between the two parts is the sort order,
+so I pass in a multiplier that flips the comparator.
+
 
 ## Part 1 Solution:
 
-null
+For part 1, use a multiplier of 1 so that the most common numbers come out first.
+
+```java
+        Map<Long, Long> countingDigits = values.stream().collect(Collectors.groupingBy(Long::valueOf, Collectors.counting()));
+        PriorityQueue<Pair<Long,Long>> queue = new PriorityQueue<>((o1, o2) -> multiplier * Long.compare(o2.getRight(), o1.getRight()));
+        countingDigits.forEach((k,v) -> queue.add(new ImmutablePair<>(k, v)));
+
+        List<Long> top3 = IntStream.range(0,3).mapToObj(i -> queue.poll().getLeft()).collect(Collectors.toList());
+        return top3.stream().reduce(1L, (a,b) -> a*b);
+```
+
 
 ## Part 2 Solution:
 
-null
+For part 2, use a multiplier of -1 so that the least common numbers come out first.
+
+```java
+        return solutionPart1(values, -1);
+```
+
 
 ## Times
 
 * Parsing: 7 ms
-* Part 1 Solve time: 5 ms
+* Part 1 Solve time: 8 ms
 * Part 2 Solve time: 1 ms
 
 ## Solutions: 

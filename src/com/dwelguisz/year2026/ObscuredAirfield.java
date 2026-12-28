@@ -25,6 +25,7 @@ public class ObscuredAirfield extends AoCDay {
         part2Answer = solutionPart2(grid);
         timeMarkers[3] = Instant.now().toEpochMilli();
         printExplanation = true;
+        documentation();
     }
 
     Integer[][] parseLines(List<String> lines) {
@@ -214,5 +215,50 @@ public class ObscuredAirfield extends AoCDay {
             }
         }
         return newGrid;
+    }
+
+    void documentation() {
+        puzzleName = "Obscured Airfield";
+        difficultLevel = "4 out of 10";
+        inputDescription = "lines with a number and the numbers next to it, like `1359-491,1083,1412`";
+        skills = List.of("Graphs", "Breadth First Search", "Grid transformations");
+        setup = """
+## Parsing
+Each line gives a number and some of its neighbors. Save the connection in both directions so that every
+number knows all of its neighbors.
+
+## Rebuilding the grid
+The numbers make a square grid, and the number of neighbors tells us where a number can be:
+
+* 2 neighbors: a corner
+* 3 neighbors: an edge
+* 4 neighbors: inside the grid
+
+Start with any corner, call it (0,0), and do a BFS from there. If a number is next to two numbers that have
+already been placed, then its location is the largest row and largest column of the two.
+
+```java
+                Coord2D nextPlacement = new Coord2D(Math.max(location1.x, location2.x), Math.max(location1.y, location2.y));
+```
+""";
+        part1Solution = """
+Once the grid is built, part 1 is the number in the middle.
+
+```java
+        int half = length / 2;
+        return grid[half][half];
+```
+""";
+        part2Solution = """
+We picked any corner as (0,0), so our grid could be flipped or turned compared to the real one. For part 2, we know
+where 1, 2 and 3 really are. Transform the grid until all three are off by the same amount. That amount
+is how far our grid is shifted from the real one.
+
+Then find 2026 in our grid and shift it by the same amount.
+
+```java
+        return location2026.add(diff1);
+```
+""";
     }
 }
