@@ -1,220 +1,110 @@
 package com.dwelguisz.year2024;
 
 import com.dwelguisz.base.AoCDay;
-import com.dwelguisz.utilities.Coord2D;
-import lombok.Getter;
-import org.apache.commons.lang3.tuple.Pair;
+import com.dwelguisz.utilities.Grid;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.PriorityQueue;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import static com.dwelguisz.utilities.Grid.createCharGridMap;
 
 public class ReindeerMaze extends AoCDay {
 
-    ReindeerPathState bestPath;
+    //For these int arrays, index 0 is for UP. 1 is FOR RIGHT; 2 is FOR DOWN; 3 is FOR LEFT.
+    //Turning is +1 or +3 (mod 4)
+    static final int[] DR = {-1, 0, 1, 0};
+    static final int[] DC = {0, 1, 0, -1};
+    char[][] grid;
+    int cols;
+    int start;
+    int end;
+    int[] scores;
 
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
         List<String> lines = readResoruceFile(2024, 16, false, 0);
-        Map<Coord2D, Character> grid = createCharGridMap(lines);
+        parseLines(lines);
         timeMarkers[1] = Instant.now().toEpochMilli();
-        part1Answer = solutionPart1(grid);
+        part1Answer = solutionPart1();
         timeMarkers[2] = Instant.now().toEpochMilli();
-        part2Answer = solutionPart2(grid);
+        part2Answer = solutionPart2();
         timeMarkers[3] = Instant.now().toEpochMilli();
     }
 
-    Map<Coord2D, List<Coord2D>> possibleTurns = Map.of(
-            new Coord2D(0,1), List.of(new Coord2D(-1,0), new Coord2D(1, 0), new Coord2D(0, 1)),
-            new Coord2D(0,-1), List.of(new Coord2D(-1,0), new Coord2D(1, 0), new Coord2D(0, -1)),
-            new Coord2D(1, 0), List.of(new Coord2D(0, -1), new Coord2D(1, 0), new Coord2D(0, 1)),
-            new Coord2D(-1, 0), List.of(new Coord2D(0, -1), new Coord2D(-1, 0), new Coord2D(0, 1))
-    );
-
-    public class ReindeerPathState {
-        @Getter
-        Coord2D location;
-        @Getter
-        Coord2D direction;
-        @Getter
-        Integer turns;
-        @Getter
-        Integer steps;
-        @Getter
-        List<ReindeerPathState> path;
-        private int hashCode;
-
-        public ReindeerPathState(Coord2D location, Coord2D direction) {
-            this(location, direction, 0, 0);
-        }
-        public ReindeerPathState(Coord2D location, Coord2D direction, Integer turns, Integer steps) {
-            this(location, direction, turns, steps, new ArrayList<>());
-        }
-
-        public ReindeerPathState(Coord2D location, Coord2D direction, Integer turns, Integer steps, List<ReindeerPathState> path) {
-            this.location = location;
-            this.direction = direction;
-            this.turns = turns;
-            this.steps = steps;
-            this.path = path;
-            this.hashCode = Objects.hash(location, direction, turns, steps);
-        }
-
-        @Override
-        public String toString() {
-            return "location: " + location + ", direction: " + direction + ", turns: " + turns + ", steps: " + steps + ", score: " + getScore();
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
-            ReindeerPathState that = (ReindeerPathState) o;
-            return location.equals(that.location) && direction.equals(that.direction) && turns.equals(that.turns) && steps.equals(that.steps);
-        }
-
-        @Override
-        public int hashCode() {
-            return this.hashCode;
-        }
-
-        List<ReindeerPathState> getNextState(Map<Coord2D, Character> grid) {
-            List<ReindeerPathState> ps = new ArrayList<>(path);
-            ps.add(this);
-            return possibleTurns.get(direction).stream()
-                    .map(n -> {
-                        if (n.equals(direction)) {
-                            return new ReindeerPathState(location.add(n), direction, turns, steps+1, ps);
-                        } else {
-                            return new ReindeerPathState(location, n, turns+1, steps, ps);
-                        }
-                    })
-                    .filter(s -> grid.get(s.getLocation()) != '#')
-                    .toList();
-        }
-
-        List<ReindeerPathState> getNextStatePart2(
-                Map<Coord2D, Character> grid,
-                ReindeerPathState bestPath
-                ) {
-            List<ReindeerPathState> ps = new ArrayList<>(path);
-            ps.add(this);
-            List<ReindeerPathState> nextSteps = possibleTurns.get(direction).stream()
-                    .map(n -> {
-                        if (n.equals(direction)) {
-
-                            return new ReindeerPathState(location.add(n), direction, turns, steps+1, ps);
-                        } else {
-                            return new ReindeerPathState(location, n, turns+1, steps, ps);
-                        }
-                    })
-                    .filter(p -> grid.get(p.getLocation()) != '#')
-                    .filter(p -> possibleBestSeat(bestPath))
-                    .toList();
-            return nextSteps;
-        }
-
-        public Integer getScore() {
-            return turns*1000+steps;
-        }
-
-        public boolean possibleBestSeat(ReindeerPathState bestPath) {
-            return (steps <= bestPath.getSteps()) && (turns <= bestPath.getTurns());
+    void parseLines(List<String> lines) {
+        grid = Grid.createCharGrid(lines);
+        cols = grid[0].length;
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c] == 'S') start = r * cols + c;
+                if (grid[r][c] == 'E') end = r * cols + c;
+            }
         }
     }
 
-    long solutionPart1(Map<Coord2D, Character> grid) {
-        Coord2D startingPoint = grid.entrySet().stream()
-                .filter(e -> e.getValue() == 'S')
-                .map(e -> e.getKey())
-                .toList().get(0);
-        Coord2D endingPoint = grid.entrySet().stream()
-                .filter(e -> e.getValue() == 'E')
-                .map(e -> e.getKey())
-                .toList().get(0);
-        ReindeerPathState currentState = new ReindeerPathState(startingPoint, new Coord2D(0,1), 0, 0, new ArrayList<>());
-        PriorityQueue<ReindeerPathState> queue = new PriorityQueue<>(200, Comparator.comparingInt(ReindeerPathState::getScore));
-        Set<Pair<Coord2D, Coord2D>> visited = new HashSet<>();
-        queue.add(currentState);
+    int move(int state, int step) {
+        int cell = state / 4;
+        int dir = state % 4;
+        int r = cell / cols + step * DR[dir];
+        int c = cell % cols + step * DC[dir];
+        return grid[r][c] == '#' ? -1 : (r * cols + c) * 4 + dir;
+    }
+
+    long solutionPart1() {
+        int states = grid.length * cols * 4;
+        scores = new int[states];
+        Arrays.fill(scores, Integer.MAX_VALUE);
+        PriorityQueue<Long> queue = new PriorityQueue<>();
+        visit(queue, start * 4 + 1, 0);
         while (!queue.isEmpty()) {
-            ReindeerPathState current = queue.poll();
-            Coord2D location = current.getLocation();
-            Coord2D direction = current.getDirection();
-            if (visited.contains(Pair.of(current.getLocation(), direction))) {
-                continue;
-            }
-            visited.add(Pair.of(location, direction));
-            if (location.equals(endingPoint)) {
-                bestPath = current;
-                return current.getScore();
-            }
-            queue.addAll(current.getNextState(grid));
+            long key = queue.poll();
+            int state = (int) (key % states);
+            int score = (int) (key / states);
+            if (score > scores[state]) continue;
+            if (state / 4 == end) return score;
+            int cell = state / 4;
+            int dir = state % 4;
+            visit(queue, move(state, 1), score + 1);
+            visit(queue, cell * 4 + (dir + 1) % 4, score + 1000);
+            visit(queue, cell * 4 + (dir + 3) % 4, score + 1000);
         }
         return 0L;
     }
 
-    long solutionPart2(Map<Coord2D, Character> grid) {
-        Coord2D startingPoint = grid.entrySet().stream()
-                .filter(e -> e.getValue() == 'S')
-                .map(e -> e.getKey())
-                .toList().get(0);
-        Coord2D endingPoint = grid.entrySet().stream()
-                .filter(e -> e.getValue() == 'E')
-                .map(e -> e.getKey())
-                .toList().get(0);
-        ReindeerPathState currentState = new ReindeerPathState(startingPoint, new Coord2D(0,1));
-        PriorityQueue<ReindeerPathState> queue = new PriorityQueue<>(200, Comparator.comparingInt(ReindeerPathState::getScore));
-        Map<Pair<Coord2D, Coord2D>, Integer> bestCosts = new HashMap<>();
-        queue.add(currentState);
-        List<ReindeerPathState> bestSeats = new ArrayList<>();
-        Integer bestEndCost = Integer.MIN_VALUE;
-        while (!queue.isEmpty()) {
-            ReindeerPathState current = queue.poll();
-            Coord2D location = current.getLocation();
-            if (location.equals(endingPoint)) {
-                bestSeats.addAll(current.getPath());
-                bestSeats.add(current);
-                bestEndCost = current.getScore();
-                continue;
-            }
-            List<ReindeerPathState> nextSteps = current.getNextStatePart2(grid, bestPath);
-            if ((bestEndCost == Integer.MIN_VALUE)  || current.getScore() < bestEndCost) {
-                for(ReindeerPathState next : nextSteps) {
-                    if (bestCosts.getOrDefault(Pair.of(next.getLocation(), next.getDirection()), next.getScore() + 1) >= next.getScore()) {
-                        bestCosts.put(Pair.of(next.getLocation(), next.getDirection()), next.getScore());
-                        queue.add(next);
-                    }
-                }
-            }
-        }
-        Set<Coord2D> onPath = bestSeats.stream().map(ReindeerPathState::getLocation).collect(Collectors.toSet());
-        return onPath.size();
+    void visit(PriorityQueue<Long> queue, int state, int score) {
+        if (state == -1 || score >= scores[state]) return;
+        scores[state] = score;
+        queue.add((long) score * scores.length + state);
     }
 
-    void printGrid(Map<Coord2D, Character> grid, Set<Coord2D> onPath) {
-        Integer maxX = grid.keySet().stream().mapToInt(k -> k.x).max().getAsInt();
-        Integer maxY = grid.keySet().stream().mapToInt(k -> k.y).max().getAsInt();
-        for (int x = 0; x <= maxX; x++) {
-            StringBuffer buffer = new StringBuffer();
-            for (int y = 0; y <= maxY; y++) {
-                if (onPath.contains(new Coord2D(x, y))) {
-                    buffer.append("O");
-                } else {
-                    buffer.append(grid.get(new Coord2D(x, y)));
-                }
+    long solutionPart2() {
+        int best = Integer.MAX_VALUE;
+        for (int dir = 0; dir < 4; dir++) best = Math.min(best, scores[end*4+dir]);
+        boolean[] seen = new boolean[scores.length];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (int dir = 0; dir < 4; dir++) goBack(queue, seen, end * 4 + dir, best);
+        boolean[] seats = new boolean[scores.length / 4];
+        long answer = 0L;
+        while (!queue.isEmpty()) {
+            int state = queue.poll();
+            int cell = state / 4;
+            int dir = state % 4;
+            if (!seats[cell]) {
+                seats[cell] = true;
+                answer++;
             }
-            System.out.println(buffer.toString());
+            goBack(queue, seen, move(state, -1), scores[state] - 1);
+            goBack(queue, seen, cell * 4 + (dir + 1) % 4, scores[state] - 1000);
+            goBack(queue, seen, cell * 4 + (dir + 3) % 4, scores[state] - 1000);
         }
+        return  answer;
+    }
+
+    void goBack(ArrayDeque<Integer> queue, boolean[] seen, int state, int score) {
+        if (state == -1 || seen[state] || scores[state] != score) return;
+        seen[state] = true;
+        queue.add(state);
     }
 
 }

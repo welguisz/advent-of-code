@@ -21,8 +21,7 @@ public class GardenGroups extends AoCDay {
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
         List<String> lines = readResoruceFile(2024, 12, false, 0);
-        Map<Coord2D, Character> plots = createCharGridMap(lines);
-        Map<Character, List<Coord2D>> gardenGroups = createGardenGroup(lines);
+        Map<Character, Set<Coord2D>> gardenGroups = createGardenGroup(lines);
         timeMarkers[1] = Instant.now().toEpochMilli();
         part1Answer = calculatePrice(gardenGroups, false);
         timeMarkers[2] = Instant.now().toEpochMilli();
@@ -30,24 +29,24 @@ public class GardenGroups extends AoCDay {
         timeMarkers[3] = Instant.now().toEpochMilli();
     }
 
-    Map<Character, List<Coord2D>> createGardenGroup(List<String> lines) {
-        Map<Character, List<Coord2D>> gardenGroups = new HashMap<>();
+    Map<Character, Set<Coord2D>> createGardenGroup(List<String> lines) {
+        Map<Character, Set<Coord2D>> gardenGroups = new HashMap<>();
         int x = 0;
         for (String line : lines) {
             for (int y = 0; y < line.length(); y++) {
-                gardenGroups.computeIfAbsent(line.charAt(y), c -> new ArrayList<>()).add(new Coord2D(x, y));
+                gardenGroups.computeIfAbsent(line.charAt(y), c -> new HashSet<>()).add(new Coord2D(x, y));
             }
             x++;
         }
         return gardenGroups;
     }
 
-    long calculatePrice(Map<Character, List<Coord2D>> groups, boolean part2) {
+    long calculatePrice(Map<Character, Set<Coord2D>> groups, boolean part2) {
         return groups.entrySet().stream().map(e -> calculatePricePerGroup(e.getKey(), e.getValue(), part2))
                 .mapToLong(l -> l).sum();
     }
 
-    long calculatePricePerGroup(Character c, List<Coord2D> group, boolean part2) {
+    long calculatePricePerGroup(Character c, Set<Coord2D> group, boolean part2) {
         long total = 0L;
         Set<Coord2D> seen = new HashSet<>();
         for (Coord2D currentLoc : group) {

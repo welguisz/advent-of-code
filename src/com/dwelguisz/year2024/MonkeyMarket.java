@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 
 public class MonkeyMarket extends AoCDay {
 
+    static final int PATTERNS = 19 * 19 * 19 * 19;
+
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
         List<String> lines = readResoruceFile(2024, 22, false, 0);
@@ -48,28 +50,27 @@ public class MonkeyMarket extends AoCDay {
     }
 
     long solutionPart2(List<Integer> startingSecrets) {
-        Map<List<Integer>, Integer> total = new HashMap<>();
-        for (Integer secret : startingSecrets) {
-            int last = secret % 10;
+        int[] total = new int[PATTERNS];
+        int[] lastBuyer = new int[PATTERNS];
+        int buyer = 0;
+        int best = 0;
+        for (int secret: startingSecrets) {
+            buyer++;
             int x = secret;
-            Deque<Coord2D> queue = new LinkedList<>();
-            Set<List<Integer>> seen = new HashSet<>();
+            int last = x % 10;
+            int pattern = 0;
             for (int i = 0; i < 2000; i++) {
                 x = oneEvolution(x);
-                int temp = x % 10;
-                queue.add(new Coord2D(temp - last, temp));
-                if (queue.size() == 4) {
-                    List<Integer> pat = queue.stream().map(m -> m.x).toList();
-                    if (!seen.contains(pat)) {
-                        Integer value = queue.peekLast().y;
-                        seen.add(pat);
-                        total.merge(pat, value, Integer::sum);
-                    }
-                    queue.poll();
+                int price = x % 10;
+                pattern = (pattern * 19 + price - last + 9) % PATTERNS;
+                last = price;
+                if (i >= 3 && lastBuyer[pattern] != buyer) {
+                    lastBuyer[pattern] = buyer;
+                    total[pattern] += price;
+                    best = Math.max(best, total[pattern]);
                 }
-                last = temp;
             }
         }
-        return total.values().stream().mapToLong(l -> l).max().getAsLong();
+        return best;
     }
 }

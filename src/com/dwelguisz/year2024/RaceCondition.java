@@ -16,49 +16,88 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static com.dwelguisz.utilities.Grid.createCharGrid;
 import static com.dwelguisz.utilities.Grid.createCharGridMap;
 
 public class RaceCondition extends AoCDay {
+    char[][] grid;
+    int cols;
+    int rows;
+    int start;
+    int end;
+    int openSpaces;
+    int[] steps; //index is (row * cols + col)
+    int[] delta;
+    int[] orderNumbers;
     public void solve() {
         timeMarkers[0] = Instant.now().toEpochMilli();
         List<String> lines = readResoruceFile(2024, 20, false, 0);
-        Map<Coord2D, Character> grid = createCharGridMap(lines);
-        List<Coord2D> quickestPath = findQuickestPath(grid);
+        parseLines(lines);
         timeMarkers[1] = Instant.now().toEpochMilli();
-        part1Answer = bothSolutions(quickestPath, 2);
+        part1Answer = bothSolutions(2);
         timeMarkers[2] = Instant.now().toEpochMilli();
-        part2Answer = bothSolutions(quickestPath, 20);
+        part2Answer = bothSolutions( 20);
         timeMarkers[3] = Instant.now().toEpochMilli();
     }
 
-    @EqualsAndHashCode
-    class shortestPath {
-        @Getter
-        Coord2D location;
-        @Getter
-        List<Coord2D> path;
-        @Getter
-        int count;
-
-        public shortestPath(Coord2D location, List<Coord2D> path, int count) {
-            this.location = location;
-            this.path = path;
-            this.count = count;
+    void parseLines(List<String> lines) {
+        String rowBuffer = String.valueOf('#').repeat(40+lines.get(0).length());
+        String colBuffer = String.valueOf('#').repeat(20);
+        List<String> tmpLines = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            tmpLines.add(rowBuffer);
         }
-
-
-        public List<shortestPath> getNextNodes(Map<Coord2D, Character> grid, Set<Coord2D> visited) {
-            List<Coord2D> newPath = new ArrayList<>(path);
-            newPath.add(location);
-            return NEIGHBORS.stream().map(n -> n.add(location))
-                    .filter(n -> grid.get(n) != '#')
-                    .filter(n -> !visited.contains(n))
-                    .map(l -> new shortestPath(l, newPath, count+1))
-                    .toList();
+        for (String l : lines) {
+            tmpLines.add(colBuffer + l + colBuffer);
         }
-
+        for (int i = 0; i < 20; i++) {
+            tmpLines.add(rowBuffer);
+        }
+        grid = createCharGrid(tmpLines);
+        rows = grid.length;
+        cols = grid[0].length;
+        delta = new int[]{-cols, cols, -1, 1};
+        steps = new int[rows * cols];
+        openSpaces = 0;
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c] != '#') {
+                    openSpaces++;
+                }
+            }
+        }
+        orderNumbers = new int[openSpaces];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c] == 'S') {
+                    start = r * cols + c;
+                }
+                if (grid[r][c] == 'E') {
+                    end = r * cols + c;
+                }
+            }
+        }
+        Set<Integer> visited = new HashSet<>();
+        int current = end;
+        int step = 1;
+        int order = openSpaces;
+        steps[current] = step;
+        while (current != start) {
+            int nextStep = 0;
+            visited.add(current);
+            for (int i = 0; i < 4; i++) {
+                nextStep = current + delta[i];
+                int nextRow = nextStep / cols;
+                int nextCol = nextStep % cols;
+                if (steps[nextStep] == 0 && grid[nextRow][nextCol] != '#') break;
+            }
+            step++;
+            steps[nextStep] = step;
+            orderNumbers[--order] = current;
+            current = nextStep;
+        }
+        orderNumbers[0] = start;
     }
-    List<Coord2D> NEIGHBORS = List.of(new Coord2D(-1, 0), new Coord2D(1, 0), new Coord2D(0, -1), new Coord2D(0, 1));
 
     List<Pair<Integer, Integer>> possibleCheats(List<Coord2D> path, int jump) {
         int length = path.size();
@@ -74,34 +113,26 @@ public class RaceCondition extends AoCDay {
         return checks;
     }
 
-    List<Coord2D> findQuickestPath(Map<Coord2D, Character> grid) {
-        Coord2D startingPoint = grid.entrySet().stream().filter(e -> e.getValue() == 'S').findFirst().get().getKey();
-        Coord2D endingPoint = grid.entrySet().stream().filter(e -> e.getValue() == 'E').findFirst().get().getKey();
-        shortestPath path = new shortestPath(startingPoint, new ArrayList<>(), 0);
-        PriorityQueue<shortestPath> queue = new PriorityQueue<>(200, (a,b) -> a.getCount() - b.getCount());
-        queue.add(path);
-        Set<Coord2D> visited = new HashSet<>();
-        List<Coord2D> quickestPath = new ArrayList<>();
-        while (!queue.isEmpty()) {
-            shortestPath current = queue.poll();
-            if (current.getLocation().equals(endingPoint)) {
-                quickestPath = current.getPath();
-                quickestPath.add(endingPoint);
-                return quickestPath;
+    long bothSolutions(final int jump) {
+        long possibleCheats = 0L;
+        int negativeJump = jump * -1;
+        for (int orderSpace = 0; orderSpace < orderNumbers.length; orderSpace++) {
+            int state = orderNumbers[orderSpace];
+            int row = state / cols;
+            int col = state % cols;
+            for (int deltaRow = negativeJump; deltaRow <= jump; deltaRow++) {
+                for (int deltaCol = negativeJump; deltaCol <= jump; deltaCol++) {
+                    int manhattanDistance = Math.abs(deltaCol) + Math.abs(deltaRow);
+                    if(manhattanDistance > jump || manhattanDistance == 0) continue;
+                    int cheatRow = row + deltaRow;
+                    int cheatCol = col + deltaCol;
+                    int cheatState = cheatRow * cols + cheatCol;
+                    if (steps[cheatState] == 0) continue;
+                    int cheatSave = steps[state] - steps[cheatState] - manhattanDistance;
+                    if (cheatSave >= 100) possibleCheats++;
+                }
             }
-            if (visited.contains(current.getLocation())) {
-                continue;
-            }
-            visited.add(current.getLocation());
-            queue.addAll(current.getNextNodes(grid, visited));
         }
-        return List.of();
-    }
-
-    long bothSolutions(final List<Coord2D> path, final int jump) {
-        return possibleCheats(path, jump).stream()
-                .map(p -> p.getLeft() - p.getRight())
-                .filter(l -> l >= 100)
-                .count();
+        return possibleCheats;
     }
 }
