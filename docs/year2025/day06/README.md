@@ -38,7 +38,7 @@ when adding or multiplying.
 
 ## Times
 
-* Parsing: 1 ms
+* Parsing: 2 ms
 * Part 1 Solve time: 4 ms
 * Part 2 Solve time: 7 ms
 

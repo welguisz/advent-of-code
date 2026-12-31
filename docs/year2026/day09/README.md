@@ -73,9 +73,9 @@ It now runs in about 20 ms.
 
 ## Times
 
-* Parsing: 2 ms
+* Parsing: 3 ms
 * Part 1 Solve time: 10 ms
-* Part 2 Solve time: 20 ms
+* Part 2 Solve time: 21 ms
 
 ## Solutions: 
 

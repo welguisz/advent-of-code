@@ -49,8 +49,8 @@ The `Long.max` is needed because one range can be completely inside of another o
 ## Times
 
 * Parsing: 2 ms
-* Part 1 Solve time: 3 ms
-* Part 2 Solve time: 2 ms
+* Part 1 Solve time: 4 ms
+* Part 2 Solve time: 1 ms
 
 ## Solutions: 
 

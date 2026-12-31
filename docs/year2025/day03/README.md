@@ -47,8 +47,8 @@ For part 2, call the same method with 12 batteries. The number has 12 digits, so
 ## Times
 
 * Parsing: 1 ms
-* Part 1 Solve time: 18 ms
-* Part 2 Solve time: 3 ms
+* Part 1 Solve time: 14 ms
+* Part 2 Solve time: 5 ms
 
 ## Solutions: 
 

@@ -78,8 +78,8 @@ lines up with the grid. My answer was too low by exactly my part 1 answer. It no
 ## Times
 
 * Parsing: 3 ms
-* Part 1 Solve time: 48 ms
-* Part 2 Solve time: 54 ms
+* Part 1 Solve time: 57 ms
+* Part 2 Solve time: 77 ms
 
 ## Solutions: 
 

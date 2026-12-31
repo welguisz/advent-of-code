@@ -41,7 +41,7 @@ There is no puzzle to solve for part 2. It is the last day of the year, so the c
 
 ## Times
 
-* Parsing: 3 ms
+* Parsing: 5 ms
 * Part 1 Solve time: 1 ms
 * Part 2 Solve time: 0 ms
 

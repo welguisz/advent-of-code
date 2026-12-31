@@ -45,8 +45,8 @@ For part 2, use a multiplier of -1 so that the least common numbers come out fir
 
 ## Times
 
-* Parsing: 7 ms
-* Part 1 Solve time: 8 ms
+* Parsing: 6 ms
+* Part 1 Solve time: 4 ms
 * Part 2 Solve time: 1 ms
 
 ## Solutions: 

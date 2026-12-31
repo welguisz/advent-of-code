@@ -50,7 +50,7 @@ If a color is missing from the input, then the step to the following color gets 
 
 * Parsing: 2 ms
 * Part 1 Solve time: 2 ms
-* Part 2 Solve time: 2 ms
+* Part 2 Solve time: 3 ms
 
 ## Solutions: 
 

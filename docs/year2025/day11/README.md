@@ -45,9 +45,9 @@ When we get to `out`, the path only counts if both of the required devices were 
 
 ## Times
 
-* Parsing: 2 ms
-* Part 1 Solve time: 1 ms
-* Part 2 Solve time: 4 ms
+* Parsing: 3 ms
+* Part 1 Solve time: 0 ms
+* Part 2 Solve time: 5 ms
 
 ## Solutions: 
 

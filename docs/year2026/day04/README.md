@@ -56,8 +56,8 @@ For part 2, join all of the lines into one string and find the shortest pattern 
 ## Times
 
 * Parsing: 1 ms
-* Part 1 Solve time: 5 ms
-* Part 2 Solve time: 7 ms
+* Part 1 Solve time: 4 ms
+* Part 2 Solve time: 5 ms
 
 ## Solutions: 
 

@@ -67,9 +67,9 @@ Part 2 now takes about 13 ms. The total for the day went from 194 ms to 29 ms.
 
 ## Times
 
-* Parsing: 2 ms
-* Part 1 Solve time: 9 ms
-* Part 2 Solve time: 9 ms
+* Parsing: 1 ms
+* Part 1 Solve time: 12 ms
+* Part 2 Solve time: 11 ms
 
 ## Solutions: 
 

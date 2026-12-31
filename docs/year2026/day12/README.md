@@ -60,8 +60,8 @@ There is no code for part 2. `solutionPart2` only returns 0.
 
 ## Times
 
-* Parsing: 4 ms
-* Part 1 Solve time: 38 ms
+* Parsing: 6 ms
+* Part 1 Solve time: 47 ms
 * Part 2 Solve time: 0 ms
 
 ## Solutions: 

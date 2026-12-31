@@ -64,8 +64,8 @@ It now runs in about 57 ms and doesn't need Z3.
 
 ## Times
 
-* Parsing: 6 ms
-* Part 1 Solve time: 8 ms
+* Parsing: 8 ms
+* Part 1 Solve time: 10 ms
 * Part 2 Solve time: 51 ms
 
 ## Solutions: 

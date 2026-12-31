@@ -55,7 +55,7 @@ Then find 2026 in our grid and shift it by the same amount.
 
 ## Times
 
-* Parsing: 16 ms
+* Parsing: 15 ms
 * Part 1 Solve time: 0 ms
 * Part 2 Solve time: 2 ms
 

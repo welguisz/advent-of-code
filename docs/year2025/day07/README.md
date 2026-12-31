@@ -51,9 +51,9 @@ The answer is the sum of the counts in the last row.
 
 ## Times
 
-* Parsing: 7 ms
-* Part 1 Solve time: 2 ms
-* Part 2 Solve time: 4 ms
+* Parsing: 11 ms
+* Part 1 Solve time: 1 ms
+* Part 2 Solve time: 8 ms
 
 ## Solutions: 
 

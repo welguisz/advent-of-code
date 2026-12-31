@@ -63,8 +63,8 @@ It now runs in about 1 ms.
 
 ## Times
 
-* Parsing: 7 ms
-* Part 1 Solve time: 1 ms
+* Parsing: 1 ms
+* Part 1 Solve time: 0 ms
 * Part 2 Solve time: 0 ms
 
 ## Solutions: 

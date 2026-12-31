@@ -53,7 +53,7 @@ display has been seen before, stop there. Since the display can only have 4 digi
 
 * Parsing: 1 ms
 * Part 1 Solve time: 4 ms
-* Part 2 Solve time: 63 ms
+* Part 2 Solve time: 61 ms
 
 ## Solutions: 
 

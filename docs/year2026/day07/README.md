@@ -63,9 +63,9 @@ so the offset of `X` has to be added at the end. It now runs in about 45 ms.
 
 ## Times
 
-* Parsing: 3 ms
+* Parsing: 4 ms
 * Part 1 Solve time: 1 ms
-* Part 2 Solve time: 40 ms
+* Part 2 Solve time: 44 ms
 
 ## Solutions: 
 

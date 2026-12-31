@@ -48,7 +48,7 @@ The ranges are saved as a list of start, end, start, end. At the end, add up the
 
 * Parsing: 1 ms
 * Part 1 Solve time: 3 ms
-* Part 2 Solve time: 32 ms
+* Part 2 Solve time: 121 ms
 
 ## Solutions: 
 
