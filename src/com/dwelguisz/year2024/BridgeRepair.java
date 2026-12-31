@@ -17,6 +17,8 @@ public class BridgeRepair extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(equations) + (Long) part1Answer;
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     List<Pair<Long, List<Long>>> parseLines(List<String> lines) {
@@ -104,5 +106,35 @@ public class BridgeRepair extends AoCDay {
                 .filter(e -> validEquationPart1_R2l(e.getLeft(), e.getRight(), true))
                 .map(Pair::getLeft)
                 .mapToLong(l -> l).sum();
+    }
+
+    void documentation() {
+        puzzleName = "Bridge Repair";
+        difficultLevel = "4 out of 10";
+        inputDescription = "lines with a total and then a list of numbers, like `190: 10 19`";
+        skills = List.of("Working backward", "Breadth first search");
+        setup = """
+## Parsing
+Split each line on the `:`. The left side is the total and the right side is a list of numbers.
+
+## General approach to both parts
+Find out if the total can be made by putting operators between the numbers. Instead of starting from the first number,
+start with the total and work backward from the last number:
+
+* **Add:** subtract the number, if the result is not negative.
+* **Multiply:** divide by the number, but only if it divides evenly.
+
+Going backward removes most of the choices early, since many totals don't divide evenly. The forward version is
+still in the code as `validEquationPart1_l2R`.
+""";
+        part1Solution = """
+For part 1, use add and multiply. The equation is valid if one of the values that is left is the first number.
+""";
+        part2Solution = """
+For part 2, there is a third operator that joins two numbers together. Going backward, the total has to end with the digits of
+the number, and those digits are removed.
+
+Equations that were valid in part 1 are still valid, so only the other ones are checked. Then the answer from part 1 is added.
+""";
     }
 }

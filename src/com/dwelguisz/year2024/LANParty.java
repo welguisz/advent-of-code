@@ -26,6 +26,8 @@ public class LANParty extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2();
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     void createNetworks(List<String> lines) {
@@ -86,5 +88,32 @@ public class LANParty extends AoCDay {
             }
         }
         return largestClique.stream().sorted().collect(Collectors.joining(","));
+    }
+
+    void documentation() {
+        puzzleName = "LAN Party";
+        difficultLevel = "5 out of 10";
+        inputDescription = "lines with two computers that are connected, like `kh-tc`";
+        skills = List.of("Graphs", "Cliques", "Sets");
+        setup = """
+## Parsing
+For each connection, add each computer to the other one's list. After that, any computer that is connected to both of them makes a group of three. These groups are
+saved while parsing.
+""";
+        part1Solution = """
+For part 1, count the groups of three where at least one computer starts with `t`.
+""";
+        part2Solution = """
+For part 2, find the largest group where every computer is connected to all of the others. This is called a clique.
+
+1. Start with one of the groups of three from the parsing.
+2. Find a computer that is connected to everyone in the group and add it.
+3. Keep going until no more computers can be added.
+
+Computers that are already in a group are not used to start a new one. This always takes the first computer that fits and never goes back, so
+it might not find the largest group for every input, but it works for mine.
+
+The answer is the names of the computers in order, joined with commas.
+""";
     }
 }

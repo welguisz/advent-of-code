@@ -17,6 +17,8 @@ public class PlutonianPebbles extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = generalizedSolution(stones, 75);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     List<Long> stoneRules(Long stone) {
@@ -50,4 +52,33 @@ public class PlutonianPebbles extends AoCDay {
         return count.values().stream().mapToLong(l -> l).sum();
     }
 
+    void documentation() {
+        puzzleName = "Plutonian Pebbles";
+        difficultLevel = "3 out of 10";
+        inputDescription = "one line of numbers, where each number is a stone";
+        skills = List.of("Counting", "Maps");
+        setup = """
+## Parsing
+Split the line on the spaces.
+
+## General approach to both parts
+The order of the stones doesn't matter, and stones with the same number always change in the same way. So keep a map with
+the number on the stone and how many of those stones there are.
+
+For each blink, apply the rules once for each different number and add the count to the new numbers.
+
+```java
+                for (Long st : nextStones) {
+                    nextCount.put(st, nextCount.getOrDefault(st, 0L) + e.getValue());
+                }
+```
+""";
+        part1Solution = """
+For part 1, blink 25 times and add up the counts.
+""";
+        part2Solution = """
+For part 2, blink 75 times. There are over 233 trillion stones at the end, so they could never be kept in a list. With the map,
+there is one entry for each different number.
+""";
+    }
 }

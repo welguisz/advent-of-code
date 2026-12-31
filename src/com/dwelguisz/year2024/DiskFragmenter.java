@@ -23,6 +23,8 @@ public class DiskFragmenter extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(diskG, filesG, freeSpace);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     void createPartitions(String[] diskmap) {
@@ -111,5 +113,35 @@ public class DiskFragmenter extends AoCDay {
         return disk.entrySet().stream()
                 .map(e -> e.getKey() * e.getValue())
                 .reduce(0L, Long::sum);
+    }
+
+    void documentation() {
+        puzzleName = "Disk Fragmenter";
+        difficultLevel = "5 out of 10";
+        inputDescription = "one long line of digits, where the digits are the lengths of a file and then free space";
+        skills = List.of("Two pointers", "Priority queue");
+        setup = """
+## Parsing
+Go through the digits. The first one is a file, the next one is free space, and so on. Three things are saved:
+
+* A map from the position on the disk to the ID of the file
+* A stack with the start and length of each file
+* For each length from 1 to 9, a priority queue with the start of each free space with that length
+
+The answer to both parts is the sum of each position times the ID of the file that is there.
+""";
+        part1Solution = """
+For part 1, move one block at a time. One pointer starts on the left and looks for free space. The other one starts on the
+right and looks for a block to move. Stop when they meet.
+""";
+        part2Solution = """
+For part 2, move whole files. The stack gives the files from right to left. For each file:
+
+1. Look at the top of each priority queue for the lengths that are large enough, and use the one that is the furthest left.
+2. If it is to the left of the file, move the file there.
+3. If there is space left over, put it in the priority queue for its new length.
+
+There are only 9 lengths to look at, so there is no need to search the disk for free space.
+""";
     }
 }

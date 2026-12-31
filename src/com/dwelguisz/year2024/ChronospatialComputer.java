@@ -25,6 +25,8 @@ public class ChronospatialComputer extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(lines.get(4).split(":\\s+")[1]);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     void parseLines(List<String> lines) {
@@ -113,4 +115,33 @@ public class ChronospatialComputer extends AoCDay {
         return possible_values.stream().mapToLong(l -> l).min().getAsLong();
     }
 
+    void documentation() {
+        puzzleName = "Chronospatial Computer";
+        difficultLevel = "7 out of 10";
+        inputDescription = "the values of three registers and a program, which is a list of numbers from 0 to 7";
+        skills = List.of("Simulation", "Bit manipulation", "Working backward");
+        setup = """
+## Parsing
+Read the three registers and the list of instructions.
+
+## General approach to both parts
+Run the program. Each instruction is an opcode and an operand. Dividing by a power of 2 is the same as shifting to the right.
+""";
+        part1Solution = """
+For part 1, run the program and join the output with commas.
+""";
+        part2Solution = """
+For part 2, find the smallest value for register A that makes the program print a copy of itself. The answer has 14 digits,
+so trying every value would take too long.
+
+In my program, A is shifted by 3 bits each time through the loop and one number is printed. So the output has one number for every 3 bits of A,
+and the last number depends only on the highest 3 bits.
+
+1. Start with the highest 3 bits and try the values from 0 to 7.
+2. Keep the ones where the end of the output matches the end of the program.
+3. For each of these, try the next 3 bits, and match one more number.
+
+After 16 rounds, the answer is the smallest value that is left.
+""";
+    }
 }

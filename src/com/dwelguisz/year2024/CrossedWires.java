@@ -37,6 +37,8 @@ public class CrossedWires extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(new HashMap<>(values), new HashMap<>(circuit), network);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     @Value
@@ -408,4 +410,32 @@ public class CrossedWires extends AoCDay {
         }
     }
 
+    void documentation() {
+        puzzleName = "Crossed Wires";
+        difficultLevel = "9 out of 10";
+        inputDescription = "the starting values of the wires, a blank line, and then the gates, like `x00 AND y00 -> z00`";
+        skills = List.of("Logic gates", "Binary adders", "Graphs");
+        setup = """
+## Parsing
+The starting values go in a map. The gates go in another map, using the output wire as the key.
+
+For part 2, a small circuit is made for each output bit. It has the gates that are up to 5 levels behind that output.
+""";
+        part1Solution = """
+For part 1, go through the gates and calculate the ones where both inputs are known. Keep going until all of the gates are done.
+Then put the bits from the `z` wires together to make the number.
+""";
+        part2Solution = """
+For part 2, the gates are supposed to add two numbers, but four pairs of outputs were swapped.
+
+In a correct adder, every bit after the first few has the same gates. In the 5 levels behind each output, there should be 3 `XOR`, 4 `AND` and 2 `OR` gates.
+
+1. Find the first output with a circuit that has the wrong number of gates.
+2. Take the wires from that circuit and from the one next to it, and try to swap every pair.
+3. Keep the pairs that make both of the circuits correct. If there is more than one, compare the order of the gates in more of the circuits.
+4. Swap the pair and look for the next problem.
+
+The answer is the names of the swapped wires in order, joined with commas.
+""";
+    }
 }

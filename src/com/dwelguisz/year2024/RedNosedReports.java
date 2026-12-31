@@ -19,6 +19,8 @@ public class RedNosedReports extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(reports);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     List<List<Integer>> convertToReports(List<String> lines) {
@@ -128,4 +130,34 @@ public class RedNosedReports extends AoCDay {
         return false;
     }
 
+    void documentation() {
+        puzzleName = "Red-Nosed Reports";
+        difficultLevel = "3 out of 10";
+        inputDescription = "lines of numbers, where each line is a report";
+        skills = List.of("Lists", "Differences");
+        setup = """
+## Parsing
+Each line is turned into a list of integers.
+
+## General approach to both parts
+Look at the differences between the numbers that are next to each other. A report is safe if all of the differences
+have the same sign and are between 1 and 3 in size.
+""";
+        part1Solution = """
+For part 1, count the reports that are safe.
+""";
+        part2Solution = """
+For part 2, a report is also safe if removing one number makes it safe. Reports that were safe in part 1 are still safe,
+so only the other ones have to be checked.
+
+The simple way is to remove each number and check again. That is still in the code as `safePart2`. The one that is used,
+`elegantSafePart2`, goes through the differences only once:
+
+1. Count the positive, negative and zero differences to find out if the report is going up or down.
+2. Removing a number combines two differences into one. When a difference is not allowed, the next one has to make up for it.
+3. If this happens a second time, the report is not safe.
+
+The first difference is special, since either the first or the second number could be the one to remove.
+""";
+    }
 }

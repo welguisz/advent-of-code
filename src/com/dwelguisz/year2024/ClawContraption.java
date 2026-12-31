@@ -47,6 +47,8 @@ public class ClawContraption extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solve(clawWorks, 10000000000000L);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     List<ClawWork> parseLines(List<String> lines) {
@@ -85,5 +87,32 @@ public class ClawContraption extends AoCDay {
 
     long solve(List<ClawWork> clawWorks, Long offset) {
         return clawWorks.stream().mapToLong(c -> c.cost(offset)).sum();
+    }
+
+    void documentation() {
+        puzzleName = "Claw Contraption";
+        difficultLevel = "4 out of 10";
+        inputDescription = "groups of three lines with the moves for button A, the moves for button B and the location of the prize";
+        skills = List.of("Linear equations", "Cramer's rule");
+        setup = """
+## Parsing
+Each group of three lines is one machine. Get the X and Y values from each line.
+
+## General approach to both parts
+Each machine is two equations with two unknowns, the number of times to press each button:
+
+* `A.x * a + B.x * b = prize.x`
+* `A.y * a + B.y * b = prize.y`
+
+Use determinants to solve for `a`, and then use `a` to find `b`. If either one doesn't divide evenly, the prize can't be won and
+the cost is 0. Otherwise, the cost is `3 * a + b`.
+""";
+        part1Solution = """
+For part 1, solve the equations for each machine and add up the costs.
+""";
+        part2Solution = """
+For part 2, 10,000,000,000,000 is added to the location of each prize. Trying every number of presses would take too long, but
+solving the equations takes the same time as part 1. The values have to be `long`.
+""";
     }
 }

@@ -17,6 +17,8 @@ public class MullItOver extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(lines);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     long solutionPart1(List<String> lines) {
@@ -48,5 +50,25 @@ public class MullItOver extends AoCDay {
             }
         }
         return sum;
+    }
+
+    void documentation() {
+        puzzleName = "Mull It Over";
+        difficultLevel = "2 out of 10";
+        inputDescription = "lines of corrupted text with instructions like `mul(2,4)`";
+        skills = List.of("Regular expressions");
+        setup = """
+## Parsing
+No parsing is needed. Regular expressions find the instructions in the text.
+""";
+        part1Solution = """
+For part 1, find every `mul(a,b)`, where both numbers have 1 to 3 digits. Multiply the numbers and add up the results.
+""";
+        part2Solution = """
+For part 2, the regular expression also finds `do()` and `don't()`. Keep a flag that is turned on by `do()` and off by `don't()`,
+and only multiply when the flag is on.
+
+The flag has to be kept from one line to the next, since the input is really one long program.
+""";
     }
 }

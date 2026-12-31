@@ -58,6 +58,8 @@ public class KeypadConundrum extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart1(lines, 25);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     Collection<List<Character>> findPermutationOfMoves(Coord2D startingPoint, Coord2D endingPoint) {
@@ -150,5 +152,35 @@ public class KeypadConundrum extends AoCDay {
         return lines.stream()
                 .map(line -> Long.parseLong(line.split("A")[0]) * calculateLength(0, numberOfDirectionalRobots, Arrays.stream(line.split("")).map(s -> s.charAt(0)).toList()))
                 .reduce(0L, Long::sum);
+    }
+
+    void documentation() {
+        puzzleName = "Keypad Conundrum";
+        difficultLevel = "8 out of 10";
+        inputDescription = "lines with the codes to type, like `029A`";
+        skills = List.of("Recursion", "Memoization", "Permutations");
+        setup = """
+## Parsing
+No parsing is needed. Each line is a code.
+
+## General approach to both parts
+A robot types the code, another robot controls that robot, and so on. Each button that is pressed on one keypad turns into a list of buttons on the next one.
+
+For each move from one button to the next:
+
+1. Find all of the orders for the arrows. Remove the ones that go over the gap in the keypad.
+2. For each order, find how many buttons the next robot has to press.
+3. Use the smallest one.
+
+Every list of moves ends with `A`, so each robot starts and ends on `A`. This means that each list can be calculated by itself, and
+the result can be saved. The key is the list of buttons and the level of the robot.
+""";
+        part1Solution = """
+For part 1, there are 2 robots with directional keypads. Multiply the length by the number in the code and add up the results.
+""";
+        part2Solution = """
+For part 2, there are 25 robots. The length is too large to build the list of buttons, but only the length is needed.
+With memoization, this takes about the same time as part 1.
+""";
     }
 }

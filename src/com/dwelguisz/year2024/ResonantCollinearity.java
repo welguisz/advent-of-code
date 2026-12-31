@@ -20,6 +20,8 @@ public class ResonantCollinearity extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solution(antennas, grid.length, grid[0].length, true);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     Map<Character, List<Coord2D>> find_antennas(char[][] grid) {
@@ -81,5 +83,26 @@ public class ResonantCollinearity extends AoCDay {
             results.forEach(antinodes::addAll);
         }
         return antinodes.size();
+    }
+
+    void documentation() {
+        puzzleName = "Resonant Collinearity";
+        difficultLevel = "3 out of 10";
+        inputDescription = "grid with antennas, where each letter or digit is a frequency";
+        skills = List.of("Grids", "Vectors", "Sets");
+        setup = """
+## Parsing
+Put the locations of the antennas in a map, using the frequency as the key.
+
+## General approach to both parts
+For every pair of antennas with the same frequency, find the difference between them. Adding the difference to the first antenna gives
+an antinode. Every pair is used in both orders, so both sides are covered. The antinodes are in a set, so each location is only counted once.
+""";
+        part1Solution = """
+For part 1, each pair has one antinode on each side, if it is inside of the grid.
+""";
+        part2Solution = """
+For part 2, keep adding the difference until it goes outside of the grid. The antennas are also antinodes.
+""";
     }
 }

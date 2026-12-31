@@ -18,6 +18,8 @@ public class HistorianHysteria extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(left, right);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     List<Integer> createPairs(List<String> lines, int index) {
@@ -42,5 +44,28 @@ public class HistorianHysteria extends AoCDay {
     public long solutionPart2(List<Integer> left, List<Integer> right) {
         Map<Integer, Long> counter = right.stream().collect(Collectors.groupingBy(key -> key, Collectors.counting()));
         return left.stream().map(l -> l * counter.getOrDefault(l, 0L)).mapToLong(l -> l).sum();
+    }
+
+    void documentation() {
+        puzzleName = "Historian Hysteria";
+        difficultLevel = "1 out of 10";
+        inputDescription = "lines with two numbers separated by spaces";
+        skills = List.of("Sorting", "Counting");
+        setup = """
+## Parsing
+Split each line on the spaces. The first numbers go in the left list and the second numbers go in the right list.
+""";
+        part1Solution = """
+For part 1, sort both lists. Then add up the differences between the numbers that are in the same position.
+""";
+        part2Solution = """
+For part 2, each number on the left is multiplied by how many times it is in the right list. Count the numbers in the right
+list once and keep the counts in a map, so each number on the left is only one lookup.
+
+```java
+        Map<Integer, Long> counter = right.stream().collect(Collectors.groupingBy(key -> key, Collectors.counting()));
+        return left.stream().map(l -> l * counter.getOrDefault(l, 0L)).mapToLong(l -> l).sum();
+```
+""";
     }
 }

@@ -17,6 +17,8 @@ public class CeresSearch extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(grid);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     long findString(char[][] grid, String wordSearch) {
@@ -108,5 +110,25 @@ public class CeresSearch extends AoCDay {
         return smallerGrid;
     }
 
+    void documentation() {
+        puzzleName = "Ceres Search";
+        difficultLevel = "2 out of 10";
+        inputDescription = "grid of letters";
+        skills = List.of("Grids", "Searching");
+        setup = """
+## Parsing
+Turn the lines into a grid of characters.
 
+## General approach to both parts
+Find a letter to start from and make a small grid around it. Anything outside of the big grid is filled with a `Q`, so there
+is no need to check the edges.
+""";
+        part1Solution = """
+For part 1, find `XMAS` in all 8 directions. For each `X`, read 4 letters in every direction and count the ones that spell the word.
+""";
+        part2Solution = """
+For part 2, find two `MAS` in the shape of an X. Every one of these has an `A` in the middle, so start from each `A` and look at the
+corners. Both diagonals have to be `MS` or `SM`.
+""";
+    }
 }

@@ -5,9 +5,12 @@ import com.dwelguisz.utilities.Coord2D;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.PriorityQueue;
@@ -22,10 +25,12 @@ public class RAMRun extends AoCDay {
         List<String> lines = readResoruceFile(2024, 18, false, 0);
         List<Coord2D> coords = parseLines(lines);
         timeMarkers[1] = Instant.now().toEpochMilli();
-        part1Answer = solutionPart1(coords.subList(0,1024));
+        part1Answer = solutionPart1(new LinkedHashSet<>(coords.subList(0,1024)));
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(coords);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     List<Coord2D> parseLines(List<String> lines) {
@@ -39,73 +44,39 @@ public class RAMRun extends AoCDay {
         }
         return coords;
     }
+    static int cols = 73;
 
-    class RamState {
-        @Getter
-        int length;
-        @Getter
-        Coord2D location;
-        int hashCode;
+    int[] delta = {-cols, cols, -1, 1};
 
-        public RamState(int length, Coord2D location) {
-            this.length = length;
-            this.location = location;
-            this.hashCode = Objects.hash(length, location);
+    long solutionPart1(Set<Coord2D> badBlocks) {
+        int[] state = new int[cols*cols];
+        for (int c = 0; c < 73; c++) {
+            state[c] = -1;
+            state[72*cols+c] = -1;
+            state[c*cols] = -1;
+            state[c*cols+72] = -1;
         }
-
-        public int hashCode() {
-            return hashCode;
+        for (Coord2D block : badBlocks) {
+            state[(block.x + 1) * cols + (block.y + 1)] = -1;
         }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) {
-                return true;
-            }
-            if (obj == null) {
-                return false;
-            }
-            if (getClass() != obj.getClass()) {
-                return false;
-            }
-            RamState other = (RamState) obj;
-            return length == other.length && location.equals(other.location);
-        }
-
-        boolean onGrid(RamState state) {
-            Coord2D location = state.location;
-            return (location.x >= 0) && (location.x < 71) && (location.y >= 0) && (location.y < 71);
-        }
-
-        List<RamState> nextStatesPart1(List<Coord2D> blocks, Set<Coord2D> visited) {
-            return DELTA.stream().map(d -> new RamState(length+1, location.add(d)))
-                    .filter(l -> !blocks.contains(l.getLocation()))
-                    .filter(l -> !visited.contains(l.getLocation()))
-                    .filter(this::onGrid)
-                    .toList();
-        }
-    }
-
-    List<Coord2D> DELTA = List.of(new Coord2D(0,1), new Coord2D(0,-1), new Coord2D(1,0), new Coord2D(-1,0));
-
-    long solutionPart1(List<Coord2D> badBlocks) {
-        Coord2D startingPoint = new Coord2D(0,0);
-        Coord2D endingPoint = new Coord2D(70,70);
-        RamState start = new RamState(0, startingPoint);
-        PriorityQueue<RamState> queue = new PriorityQueue<>(300, Comparator.comparingInt(RamState::getLength));
+        int start = cols + 1;
+        int end = (71*cols)+71;
+        int step = 1;
+        state[start] = step;
+        Deque<Integer> queue = new ArrayDeque<>();
         queue.add(start);
-        Set<Coord2D> visited = new HashSet<>();
         while(!queue.isEmpty()) {
-            RamState current = queue.poll();
-            if (current.getLocation().equals(endingPoint)) {
-                return current.getLength();
+            Integer current = queue.poll();
+            step = state[current];
+            if (current == end) {
+                return state[current] - 1;
             }
-            if (visited.contains(current.getLocation())) {
-                continue;
+            for(int d = 0; d < 4; d++) {
+                int nextState = current + delta[d];
+                if (state[nextState] != 0) continue;
+                state[nextState] = step + 1;
+                queue.add(nextState);
             }
-            visited.add(current.getLocation());
-            List<RamState> nextStates = current.nextStatesPart1(badBlocks, visited);
-            queue.addAll(nextStates);
         }
         return 0L;
     }
@@ -115,7 +86,7 @@ public class RAMRun extends AoCDay {
         Integer max = coords.size();
         while ((max-min) > 1) {
             int halfWayThere = (min + max) / 2;
-            List<Coord2D> badblocks = coords.subList(0, halfWayThere);
+            Set<Coord2D> badblocks = new LinkedHashSet<>(coords.subList(0, halfWayThere));
             long turns = solutionPart1(badblocks);
             if (turns != 0L) {
                 min = halfWayThere;
@@ -124,5 +95,45 @@ public class RAMRun extends AoCDay {
             }
         }
         return coords.get(min).toString();
+    }
+
+    void documentation() {
+        puzzleName = "RAM Run";
+        difficultLevel = "4 out of 10";
+        inputDescription = "lines of `x,y` for the location of each falling byte";
+        skills = List.of("Breadth first search", "Binary search");
+        setup = """
+## Parsing
+Each line is turned into a `Coord2D`. The order of the lines matters, since it is the order that the bytes fall.
+""";
+        part1Solution = """
+For part 1, find the shortest path from the top left to the bottom right after 1024 bytes have fallen.
+
+### My original solution
+Use a priority queue with a class for the state. The bytes were in a list, and every step checked if the next location was in that list.
+This took 25 ms.
+
+### What Claude helped with
+Claude gave me hints and I wrote the code:
+
+* Every step costs 1, so a normal queue gives the same order as a priority queue.
+* One array of integers has everything. A value of -1 is a byte or the border, 0 has not been reached, and anything else is the number of steps.
+
+```java
+                if (state[nextState] != 0) continue;
+                state[nextState] = step + 1;
+                queue.add(nextState);
+```
+
+It now runs in about 1 ms.
+""";
+        part2Solution = """
+For part 2, find the first byte that blocks the way to the end.
+
+Once the way is blocked, it stays blocked. This means that a binary search can be used, so it only takes about 12 searches for the 3,450 bytes.
+
+### What Claude helped with
+The binary search didn't change, but each search uses the new code from part 1. This went from 58 ms to about 5 ms.
+""";
     }
 }

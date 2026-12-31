@@ -29,6 +29,8 @@ public class HoofIt extends AoCDay {
         timeMarkers[2] = Instant.now().toEpochMilli();
         part2Answer = solutionPart2(grid, startingPoints);
         timeMarkers[3] = Instant.now().toEpochMilli();
+        printExplanation = true;
+        documentation();
     }
 
     long solutionPart1(Map<Coord2D, Integer> grid, List<Coord2D> startingPoints) {
@@ -95,5 +97,27 @@ public class HoofIt extends AoCDay {
             }
         }
         return endPoints.size();
+    }
+
+    void documentation() {
+        puzzleName = "Hoof It";
+        difficultLevel = "2 out of 10";
+        inputDescription = "grid of digits, where each digit is a height";
+        skills = List.of("Grids", "Breadth first search");
+        setup = """
+## Parsing
+Turn the lines into a map of integers and find all of the places with a height of 0.
+
+## General approach to both parts
+Start from each 0 and move to neighbors that are exactly 1 higher until getting to a 9. The height always goes up,
+so a path can never go back to a place where it has already been.
+""";
+        part1Solution = """
+For part 1, count how many different 9s can be reached from each 0. The end points are in a set, so each one is only counted once.
+""";
+        part2Solution = """
+For part 2, count the number of different paths. This is the same search, but the end points are in a list, so
+a 9 is counted once for every path that gets there.
+""";
     }
 }
